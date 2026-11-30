@@ -1,0 +1,2769 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>allegro - Tout ce que vous cherchez, au meilleur prix</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts Inter & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        allegro: {
+                            orange: '#FF5A00',
+                            orangeHover: '#E04F00',
+                            smart: '#00A790',
+                            smartBg: '#E6F6F4',
+                            dark: '#1A1A1A',
+                            grayBg: '#F4F4F4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #invoice-printable-area, #invoice-printable-area * { visibility: visible; }
+            #invoice-printable-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+        }
+    </style>
+</head>
+<body class="bg-allegro-grayBg text-gray-800 font-sans antialiased overflow-x-hidden">
+
+    <!-- ==================== BARRE SUPÉRIEURE ==================== -->
+    <div class="bg-white border-b border-gray-200 text-xs text-gray-600">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 flex-wrap">
+                <span class="inline-flex items-center font-extrabold text-allegro-smart bg-allegro-smartBg px-2 py-0.5 rounded italic">
+                    <i class="fa-solid fa-bolt mr-1"></i> Allegro Smart!
+                </span>
+                <span class="hidden md:inline">Livraison gratuite Paczkomat® dès <strong id="topbar-smart-threshold">45,00 zł</strong></span>
+                <span class="hidden lg:inline text-gray-300">|</span>
+                <span class="hidden lg:inline-flex items-center font-medium">
+                    <i class="fa-solid fa-shield-halved text-allegro-orange mr-1.5"></i> Allegro Protect : 100% achats protégés
+                </span>
+                <button type="button" data-action="open-admin" data-tab="settings" id="db-status-pill" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold hover:bg-amber-200 transition">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="db-status-label">Mode Sandbox (Connecter Supabase)</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-3 sm:gap-4">
+                <button type="button" data-action="open-admin" data-tab="products" class="text-allegro-orange font-extrabold hover:underline flex items-center gap-1">
+                    <i class="fa-solid fa-store"></i> Vendre sur Allegro
+                </button>
+                <span class="text-gray-300">|</span>
+                <button type="button" data-action="open-account" data-tab="orders" class="hover:text-allegro-orange font-medium transition hidden sm:inline">Mes commandes</button>
+                <div class="flex items-center gap-1">
+                    <label for="currency-selector" class="font-semibold hidden sm:inline">Devise :</label>
+                    <select id="currency-selector" class="bg-gray-50 border border-gray-300 rounded-lg px-2 py-0.5 font-extrabold text-gray-800 focus:outline-none focus:border-allegro-orange cursor-pointer">
+                        <option value="PLN" selected>PLN (zł)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="USD">USD ($)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER PRINCIPAL ==================== -->
+    <header class="bg-white sticky top-0 z-40 shadow-xs border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+            <div class="flex items-center justify-between gap-2 sm:gap-4">
+                <!-- Logo -->
+                <a href="#" data-action="reset-filters" class="flex items-center shrink-0 group">
+                    <span class="text-3xl sm:text-4xl font-black tracking-tighter text-allegro-orange group-hover:scale-105 transition-transform">allegro</span>
+                </a>
+
+                <!-- Barre de Recherche -->
+                <div class="flex-1 max-w-2xl">
+                    <form id="search-form" class="flex w-full rounded-xl border-2 border-allegro-orange overflow-hidden bg-white focus-within:ring-2 focus-within:ring-orange-200">
+                        <input type="text" id="search-input" placeholder="Que recherchez-vous ? (ex: iPhone, Sony, Roborock, Nike, Café...)" class="w-full px-3 sm:px-4 py-2 text-sm text-gray-800 focus:outline-none">
+                        <select id="search-category-select" class="hidden md:block bg-gray-50 border-l border-gray-200 px-3 text-xs font-semibold text-gray-600 focus:outline-none cursor-pointer">
+                            <option value="ALL">Toutes catégories</option>
+                            <option value="Électronique">Électronique</option>
+                            <option value="Maison & Jardin">Maison & Jardin</option>
+                            <option value="Mode">Mode</option>
+                            <option value="Automobile">Automobile</option>
+                            <option value="Santé & Beauté">Santé & Beauté</option>
+                            <option value="Supermarché">Supermarché</option>
+                        </select>
+                        <button type="submit" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-4 sm:px-6 py-2 text-xs sm:text-sm uppercase tracking-wider transition flex items-center gap-1.5 shrink-0">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span class="hidden sm:inline">Rechercher</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Actions Droite -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                    <!-- CMS Admin & Vendeur -->
+                    <button type="button" data-action="open-admin" data-tab="products" class="p-2.5 sm:px-3 sm:py-2 bg-orange-50 hover:bg-orange-100 text-allegro-orange border border-orange-200 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition" title="Panel Admin & Vendeur CMS">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span class="hidden lg:inline">CMS Admin</span>
+                    </button>
+
+                    <!-- Favoris -->
+                    <button type="button" data-action="open-account" data-tab="favorites" class="relative p-2.5 text-gray-600 hover:text-allegro-orange hover:bg-orange-50 rounded-xl transition" title="Mes Favoris">
+                        <i class="fa-regular fa-heart text-xl"></i>
+                        <span id="header-fav-badge" class="hidden absolute top-1 right-1 bg-allegro-orange text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                    </button>
+
+                    <!-- Panier -->
+                    <button type="button" data-action="open-cart" class="relative p-2.5 text-gray-600 hover:text-allegro-orange hover:bg-orange-50 rounded-xl transition" title="Mon Panier">
+                        <i class="fa-solid fa-bag-shopping text-xl"></i>
+                        <span id="header-cart-badge" class="absolute top-1 right-1 bg-allegro-orange text-white text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                    </button>
+
+                    <!-- Mon Allegro -->
+                    <button type="button" data-action="open-account" data-tab="orders" class="flex items-center gap-2 p-2 sm:px-3 sm:py-2 rounded-xl border border-gray-200 hover:border-allegro-orange hover:bg-orange-50/40 transition">
+                        <div id="header-user-avatar" class="w-7 h-7 rounded-full bg-allegro-orange text-white flex items-center justify-center font-extrabold text-xs">JK</div>
+                        <div class="hidden sm:block text-left">
+                            <p id="header-user-name" class="text-[11px] text-gray-500 leading-none">Jan Kowalski</p>
+                            <p id="header-user-role" class="text-xs font-extrabold text-gray-800 flex items-center mt-0.5">Mon Allegro <i class="fa-solid fa-chevron-down text-[10px] ml-1"></i></p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pilules de Catégories -->
+            <nav id="category-pills-nav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3 mt-2 border-t border-gray-100 text-xs font-bold">
+                <button type="button" data-action="select-category" data-category="ALL" class="cat-pill px-3.5 py-1.5 rounded-full bg-allegro-orange text-white whitespace-nowrap transition">Toutes les offres</button>
+                <button type="button" data-action="select-category" data-category="Électronique" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-laptop mr-1 text-allegro-orange"></i> Électronique</button>
+                <button type="button" data-action="select-category" data-category="Maison & Jardin" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-couch mr-1 text-allegro-orange"></i> Maison & Jardin</button>
+                <button type="button" data-action="select-category" data-category="Mode" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-shirt mr-1 text-allegro-orange"></i> Mode</button>
+                <button type="button" data-action="select-category" data-category="Automobile" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-car mr-1 text-allegro-orange"></i> Automobile</button>
+                <button type="button" data-action="select-category" data-category="Santé & Beauté" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-sparkles mr-1 text-allegro-orange"></i> Santé & Beauté</button>
+                <button type="button" data-action="select-category" data-category="Supermarché" class="cat-pill px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-orange-50 text-gray-700 whitespace-nowrap transition"><i class="fa-solid fa-basket-shopping mr-1 text-allegro-orange"></i> Supermarché</button>
+                <button type="button" data-action="toggle-quick-smart" id="quick-smart-btn" class="ml-auto px-3.5 py-1.5 rounded-full bg-allegro-smartBg text-allegro-smart border border-teal-200 hover:bg-teal-100 font-extrabold italic whitespace-nowrap transition">
+                    <i class="fa-solid fa-bolt mr-1"></i> Uniquement Smart!
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+
+        <!-- BANNIÈRE HERO -->
+        <section class="bg-gradient-to-r from-[#FF5A00] via-[#FF6F1E] to-[#FF8A3D] rounded-2xl p-5 sm:p-8 text-white shadow-md relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl space-y-3">
+                <div class="inline-flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> Allegro Smart! Week • Jusqu'à -45%
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                    Livraison gratuite Paczkomat® & paiements instantanés BLIK
+                </h1>
+                <p class="text-xs sm:text-sm text-orange-50 font-medium">
+                    Garantie intégrale <strong>Allegro Protect</strong>, facturation européenne <strong>Faktura VAT (NIP)</strong> et retours gratuits sous 30 jours.
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-2">
+                    <a href="#flash-deals-section" class="bg-white text-allegro-orange hover:bg-orange-50 font-extrabold px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition">
+                        Voir les Ventes Flash <i class="fa-solid fa-bolt ml-1"></i>
+                    </a>
+                    <button type="button" data-action="open-account" data-tab="auth" class="bg-gray-900/85 hover:bg-gray-900 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition">
+                        Changer de rôle (Acheteur / Vendeur Pro / Admin)
+                    </button>
+                </div>
+            </div>
+            <div class="hidden lg:flex absolute right-8 bottom-4 top-4 items-center gap-4 opacity-95">
+                <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center w-40">
+                    <i class="fa-solid fa-box-open text-3xl mb-2 text-yellow-200"></i>
+                    <p class="font-extrabold text-sm">22 000+ Consignes</p>
+                    <p class="text-[11px] text-orange-100">Paczkomat® 24/7</p>
+                </div>
+                <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 text-center w-40">
+                    <i class="fa-solid fa-shield-halved text-3xl mb-2 text-emerald-200"></i>
+                    <p class="font-extrabold text-sm">Allegro Protect</p>
+                    <p class="text-[11px] text-orange-100">Remboursement 48h</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- VENTES FLASH -->
+        <section id="flash-deals-section" class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-200 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-red-50 text-allegro-orange flex items-center justify-center text-lg font-black">
+                        <i class="fa-solid fa-fire-flame-curved"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-gray-900 flex items-center gap-2">
+                            Ventes Flash Allegro <span class="bg-red-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">Stocks limités</span>
+                        </h2>
+                        <p class="text-xs text-gray-500">Offres vérifiées avec expédition immédiate</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 bg-gray-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
+                    <span class="text-gray-400">Fin dans :</span>
+                    <span id="flash-countdown" class="font-mono text-sm font-black text-allegro-orange">04:59:59</span>
+                </div>
+            </div>
+            <div id="flash-deals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- GRILLE FILTRES + CATALOGUE -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-5 items-start">
+            <!-- SIDEBAR FILTRES -->
+            <aside class="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs space-y-5 lg:sticky lg:top-32">
+                <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+                    <h3 class="font-extrabold text-sm text-gray-900 flex items-center gap-2">
+                        <i class="fa-solid fa-filter text-allegro-orange"></i> Filtres
+                    </h3>
+                    <button type="button" data-action="reset-filters" class="text-xs font-bold text-allegro-orange hover:underline">Réinitialiser</button>
+                </div>
+
+                <!-- Filtre Smart! -->
+                <div>
+                    <label class="flex items-center justify-between cursor-pointer p-2.5 rounded-xl bg-allegro-smartBg/60 border border-teal-100">
+                        <span class="text-xs font-extrabold text-allegro-smart italic flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i> Allegro Smart!
+                        </span>
+                        <input type="checkbox" id="sidebar-smart-checkbox" class="w-4 h-4 accent-allegro-smart rounded cursor-pointer">
+                    </label>
+                </div>
+
+                <!-- Fourchette Prix -->
+                <div class="space-y-2">
+                    <p class="text-xs font-extrabold uppercase text-gray-600">Prix (en PLN zł)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="number" id="sidebar-min-price" placeholder="Min zł" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                        <input type="number" id="sidebar-max-price" placeholder="Max zł" class="w-full border border-gray-300 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                    </div>
+                </div>
+
+                <!-- Note Vendeur -->
+                <div class="space-y-2">
+                    <p class="text-xs font-extrabold uppercase text-gray-600">Note Vendeur minimum</p>
+                    <div class="space-y-1.5 text-xs">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="sidebar-rating" value="0" checked class="accent-allegro-orange">
+                            <span>Toutes les notes</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="sidebar-rating" value="4.8" class="accent-allegro-orange">
+                            <span class="font-semibold text-gray-800"><i class="fa-solid fa-star text-amber-400"></i> 4,8 et plus (Super Vendeur)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="sidebar-rating" value="4.5" class="accent-allegro-orange">
+                            <span><i class="fa-solid fa-star text-amber-400"></i> 4,5 et plus</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Encart Allegro Protect -->
+                <div class="bg-gray-50 rounded-xl p-3.5 border border-gray-200 space-y-1.5">
+                    <div class="flex items-center gap-2 text-allegro-orange font-extrabold text-xs">
+                        <i class="fa-solid fa-shield-halved text-base"></i> Allegro Protect
+                    </div>
+                    <p class="text-[11px] text-gray-600 leading-relaxed">
+                        Remboursement garanti sous 48h jusqu'à 20 000 zł en cas de colis non reçu ou non conforme.
+                    </p>
+                </div>
+            </aside>
+
+            <!-- CATALOGUE -->
+            <div class="lg:col-span-3 space-y-4">
+                <div class="bg-white rounded-2xl px-4 py-3 border border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs sm:text-sm font-bold text-gray-700">
+                        <span id="catalog-count" class="text-allegro-orange font-black">0</span> offres trouvées
+                        <span id="catalog-cat-label" class="text-gray-400 font-normal ml-1">(Toutes catégories)</span>
+                    </p>
+                    <div class="flex items-center gap-2 text-xs">
+                        <label for="catalog-sort-select" class="text-gray-500 font-medium">Trier par :</label>
+                        <select id="catalog-sort-select" class="border border-gray-300 rounded-xl px-3 py-1.5 font-bold text-gray-800 bg-gray-50 focus:outline-none focus:border-allegro-orange cursor-pointer">
+                            <option value="relevance">Pertinence</option>
+                            <option value="price-asc">Prix croissant</option>
+                            <option value="price-desc">Prix décroissant</option>
+                            <option value="rating">Meilleures notes</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL FICHE PRODUIT ==================== -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+            <div class="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <div class="flex items-center gap-2 text-xs text-gray-500">
+                    <span class="font-bold text-allegro-orange">allegro</span>
+                    <span>/</span>
+                    <span id="product-modal-cat" class="font-semibold text-gray-700">Catégorie</span>
+                </div>
+                <button type="button" data-action="close-modal" data-target="product-modal" class="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300 flex items-center justify-center text-gray-700">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="product-modal-body" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+    </div>
+
+    <!-- ==================== TIROIR PANIER & TUNNEL DE COMMANDE ==================== -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex justify-end">
+        <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+            <!-- Header -->
+            <div class="px-5 py-4 bg-gray-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-bag-shopping text-allegro-orange text-lg"></i>
+                    <h3 class="font-extrabold text-base">Mon Panier Allegro</h3>
+                </div>
+                <button type="button" data-action="close-modal" data-target="cart-drawer" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Jauge Allegro Smart! -->
+            <div class="bg-allegro-smartBg px-4 py-3 border-b border-teal-100 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-extrabold text-allegro-smart italic"><i class="fa-solid fa-bolt mr-1"></i> Allegro Smart!</span>
+                    <span id="cart-smart-label" class="font-bold text-gray-800">Ajoutez 45,00 zł pour la livraison gratuite</span>
+                </div>
+                <div class="w-full h-2 bg-teal-200/70 rounded-full overflow-hidden">
+                    <div id="cart-smart-bar" class="h-full bg-allegro-smart transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 1 : ARTICLES -->
+            <div id="cart-view-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+            <!-- ÉTAPE 2 : CHECKOUT -->
+            <div id="cart-view-checkout" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+                <button type="button" data-action="cart-step" data-step="items" class="text-xs font-extrabold text-allegro-orange flex items-center gap-1 hover:underline">
+                    <i class="fa-solid fa-arrow-left"></i> Retour au panier
+                </button>
+
+                <!-- 1. Mode de Livraison -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+                    <label class="block text-xs font-extrabold uppercase text-gray-700">
+                        <i class="fa-solid fa-truck text-allegro-orange mr-1"></i> 1. Mode de livraison
+                    </label>
+                    <div class="space-y-1.5 text-xs">
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border-2 border-allegro-orange cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="delivery-method" value="Paczkomat® InPost 24/7" checked class="accent-allegro-orange">
+                                <span class="font-extrabold text-gray-900">Paczkomat® InPost 24/7</span>
+                            </div>
+                            <span class="text-allegro-smart font-extrabold">Smart! 0 zł</span>
+                        </label>
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border border-gray-200 cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="delivery-method" value="Kurier DPD Express" class="accent-allegro-orange">
+                                <span class="font-bold text-gray-800">Kurier DPD Domicile</span>
+                            </div>
+                            <span class="text-gray-600 font-bold">Smart! 0 zł</span>
+                        </label>
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border border-gray-200 cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="delivery-method" value="Odbiór w punkcie Żabka" class="accent-allegro-orange">
+                                <span class="font-bold text-gray-800">Odbiór w punkcie Żabka</span>
+                            </div>
+                            <span class="text-allegro-smart font-extrabold">Smart! 0 zł</span>
+                        </label>
+                    </div>
+
+                    <!-- Sélecteur de Consigne Paczkomat® -->
+                    <div id="paczkomat-picker-box" class="pt-2 border-t border-gray-200 space-y-2">
+                        <input type="text" id="paczkomat-filter-input" placeholder="Rechercher par ville (Warszawa, Kraków, Wrocław, Gdańsk, Poznań)..." class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                        <select id="checkout-paczkomat-select" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-bold text-gray-800 focus:outline-none focus:border-allegro-orange">
+                            <option value="WAW01M - Warszawa, ul. Marszałkowska 115 (24/7)">WAW01M - Warszawa, ul. Marszałkowska 115 (24/7)</option>
+                            <option value="WAW24P - Warszawa, Złote Tarasy 59 (24/7)">WAW24P - Warszawa, Złote Tarasy 59 (24/7)</option>
+                            <option value="KRK12A - Kraków, ul. Karmelicka 42 (24/7)">KRK12A - Kraków, ul. Karmelicka 42 (24/7)</option>
+                            <option value="WRO03B - Wrocław, Rynek 12 (24/7)">WRO03B - Wrocław, Rynek 12 (24/7)</option>
+                            <option value="GDN05B - Gdańsk, ul. Długa 19 (24/7)">GDN05B - Gdańsk, ul. Długa 19 (24/7)</option>
+                            <option value="POZ08M - Poznań, ul. Półwiejska 32 (24/7)">POZ08M - Poznań, ul. Półwiejska 32 (24/7)</option>
+                        </select>
+                        <div class="bg-white border border-gray-200 rounded-lg p-2.5 flex items-center justify-between text-[11px]">
+                            <div class="flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-yellow-400 text-gray-900 font-black flex items-center justify-center text-xs">In</span>
+                                <div>
+                                    <p id="paczkomat-card-title" class="font-extrabold text-gray-900">WAW01M • Casiers disponibles</p>
+                                    <p id="paczkomat-card-addr" class="text-gray-500">Warszawa, ul. Marszałkowska 115</p>
+                                </div>
+                            </div>
+                            <span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Actif</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Coordonnées & Option Factura VAT / NIP -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+                    <label class="block text-xs font-extrabold uppercase text-gray-700">
+                        <i class="fa-solid fa-file-invoice text-allegro-orange mr-1"></i> 2. Coordonnées & Factura VAT (NIP)
+                    </label>
+                    <input type="email" id="checkout-email-input" value="jan.kowalski@allegro.pl" placeholder="Email de confirmation" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                    <input type="tel" id="checkout-phone-input" value="+48 501 234 567" placeholder="Téléphone SMS InPost" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                    
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer text-xs font-extrabold text-gray-800">
+                        <input type="checkbox" id="checkout-vat-checkbox" class="w-4 h-4 accent-allegro-orange rounded">
+                        <span>Demander une Factura VAT (Entreprise / NIP)</span>
+                    </label>
+                    <div id="checkout-vat-box" class="hidden space-y-2 pt-2 border-t border-gray-200">
+                        <input type="text" id="checkout-vat-company" placeholder="Nom de l'entreprise (Nazwa firmy) *" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                        <input type="text" id="checkout-vat-nip" placeholder="Numéro NIP / TVA (ex: PL5252674798) *" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono">
+                        <input type="text" id="checkout-vat-address" placeholder="Adresse complète de facturation *" class="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs">
+                    </div>
+                </div>
+
+                <!-- 3. Paiement -->
+                <div class="bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-2.5">
+                    <label class="block text-xs font-extrabold uppercase text-gray-700">
+                        <i class="fa-solid fa-lock text-allegro-orange mr-1"></i> 3. Moyen de paiement
+                    </label>
+                    <div class="space-y-2 text-xs">
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border-2 border-allegro-orange cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="payment-method" value="BLIK" checked class="accent-allegro-orange">
+                                <span class="font-extrabold text-gray-900">Code BLIK (6 chiffres)</span>
+                            </div>
+                            <span class="bg-gray-900 text-white font-black px-2 py-0.5 rounded text-[10px]">BLIK</span>
+                        </label>
+                        <div id="pay-box-blik" class="p-3 bg-white rounded-lg border border-gray-200 space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="text-[11px] text-gray-600 font-semibold">Code application bancaire :</span>
+                                <span id="blik-timer-label" class="text-[10px] font-mono font-extrabold text-allegro-orange bg-orange-50 px-2 py-0.5 rounded">Valide 120s</span>
+                            </div>
+                            <input type="text" id="blik-code-field" maxlength="6" value="749201" class="w-full text-center font-mono text-lg font-black tracking-[0.35em] border border-gray-300 rounded-lg py-1.5 focus:outline-none focus:border-allegro-orange">
+                        </div>
+
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border border-gray-200 cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="payment-method" value="Carte Bancaire (Stripe)" class="accent-allegro-orange">
+                                <span class="font-bold text-gray-800">Carte Bancaire (Stripe)</span>
+                            </div>
+                            <div class="flex gap-1 text-gray-600"><i class="fa-brands fa-cc-visa text-base"></i><i class="fa-brands fa-cc-mastercard text-base"></i></div>
+                        </label>
+                        <div id="pay-box-stripe" class="hidden p-3 bg-white rounded-lg border border-gray-200 space-y-2">
+                            <input type="text" value="4242 •••• •••• 4242" class="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs font-mono">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" value="12/28" class="border border-gray-300 rounded px-2.5 py-1.5 text-xs font-mono">
+                                <input type="text" value="884" class="border border-gray-300 rounded px-2.5 py-1.5 text-xs font-mono">
+                            </div>
+                        </div>
+
+                        <label class="flex items-center justify-between p-2.5 bg-white rounded-lg border border-gray-200 cursor-pointer">
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="payment-method" value="Przelewy24 / PayU" class="accent-allegro-orange">
+                                <span class="font-bold text-gray-800">Przelewy24 / PayU Banque</span>
+                            </div>
+                            <span class="text-allegro-smart font-extrabold text-[10px]">Instantané</span>
+                        </label>
+                        <div id="pay-box-p24" class="hidden p-3 bg-white rounded-lg border border-gray-200">
+                            <select class="w-full border border-gray-300 rounded-lg px-2.5 py-2 text-xs font-bold">
+                                <option>PKO Bank Polski (iPKO)</option>
+                                <option>mBank (mTransfer)</option>
+                                <option>ING Bank Śląski</option>
+                                <option>Santander Bank Polska</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ÉTAPE 3 : SUCCÈS -->
+            <div id="cart-view-success" class="hidden flex-1 overflow-y-auto p-5 text-center flex flex-col items-center justify-center space-y-3.5">
+                <div class="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h3 class="text-xl font-black text-gray-900">Commande confirmée !</h3>
+                <p class="text-xs text-gray-600 max-w-xs">Votre paiement a été validé et votre commande est disponible dans votre espace <strong>Mon Allegro</strong>.</p>
+                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 w-full text-left space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">N° Commande :</span>
+                        <span id="receipt-order-id" class="font-mono font-extrabold text-allegro-orange">ALG-000000-PL</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Suivi InPost :</span>
+                        <span id="receipt-inpost-id" class="font-mono font-bold text-gray-800">632000000000</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Livraison :</span>
+                        <span id="receipt-delivery" class="font-bold text-gray-800 truncate max-w-[175px]">WAW01M</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Paiement :</span>
+                        <span id="receipt-payment" class="font-bold text-gray-800">BLIK</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 w-full">
+                    <button type="button" data-action="copy-receipt" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i> Copier reçu
+                    </button>
+                    <button type="button" data-action="download-receipt" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> Télécharger
+                    </button>
+                </div>
+                <button type="button" data-action="close-cart-and-open-orders" class="w-full bg-allegro-orange text-white font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider hover:bg-allegro-orangeHover transition">
+                    Voir ma commande & Factura VAT
+                </button>
+            </div>
+
+            <!-- Footer Panier -->
+            <div id="cart-footer" class="p-4 bg-white border-t border-gray-200 space-y-3">
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between text-gray-600">
+                        <span>Sous-total articles</span>
+                        <span id="cart-subtotal-price" class="font-bold text-gray-800">0,00 zł</span>
+                    </div>
+                    <div class="flex justify-between text-gray-600">
+                        <span>Livraison</span>
+                        <span id="cart-shipping-price" class="font-bold text-allegro-smart">0,00 zł</span>
+                    </div>
+                    <div class="flex justify-between text-base font-black text-gray-900 pt-2 border-t border-gray-100">
+                        <span>Total à payer</span>
+                        <span id="cart-total-price" class="text-allegro-orange">0,00 zł</span>
+                    </div>
+                </div>
+                <button type="button" id="cart-primary-btn" data-action="cart-primary" class="w-full bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold py-3.5 rounded-xl text-xs uppercase tracking-wider shadow-md transition">
+                    Passer à la livraison & Paiement
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL MON ALLEGRO (COMPTE, COMMANDES, MESSAGES, FAVORIS) ==================== -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden bg-black/65 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+            <!-- Header -->
+            <div class="bg-gray-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="account-avatar" class="w-10 h-10 rounded-full bg-allegro-orange flex items-center justify-center font-extrabold text-sm">JK</div>
+                    <div>
+                        <h3 class="font-extrabold text-base flex items-center gap-2">
+                            <span id="account-display-name">Jan Kowalski</span>
+                            <span id="account-role-badge" class="bg-allegro-smart text-white text-[10px] px-2 py-0.5 rounded italic">Acheteur Smart!</span>
+                        </h3>
+                        <p id="account-display-email" class="text-xs text-gray-400">jan.kowalski@allegro.pl</p>
+                    </div>
+                </div>
+                <button type="button" data-action="close-modal" data-target="account-modal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Sélecteur rapide de rôle Démo -->
+            <div class="bg-orange-50 border-b border-orange-100 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-extrabold text-gray-700">Basculer de profil en 1 clic :</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-action="switch-demo-role" data-role="buyer" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-allegro-orange font-bold text-gray-800 transition">
+                        <i class="fa-solid fa-bag-shopping text-allegro-orange mr-1"></i> Acheteur (Jan Kowalski)
+                    </button>
+                    <button type="button" data-action="switch-demo-role" data-role="seller" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-allegro-smart font-bold text-gray-800 transition">
+                        <i class="fa-solid fa-store text-allegro-smart mr-1"></i> Vendeur Pro (TechStore PL)
+                    </button>
+                    <button type="button" data-action="switch-demo-role" data-role="admin" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-gray-900 font-bold text-gray-800 transition">
+                        <i class="fa-solid fa-shield-halved text-gray-900 mr-1"></i> Admin CMS
+                    </button>
+                </div>
+            </div>
+
+            <!-- Onglets -->
+            <div class="flex overflow-x-auto no-scrollbar border-b border-gray-200 bg-gray-50 px-5 pt-2 gap-4 text-xs font-extrabold">
+                <button type="button" data-action="account-tab" data-tab="orders" id="acc-tab-orders" class="acc-tab-btn pb-2.5 border-b-2 border-allegro-orange text-allegro-orange whitespace-nowrap">Mes Commandes & Facturas VAT</button>
+                <button type="button" data-action="account-tab" data-tab="messages" id="acc-tab-messages" class="acc-tab-btn pb-2.5 border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">Messagerie & Litiges (<span id="acc-msg-count">0</span>)</button>
+                <button type="button" data-action="account-tab" data-tab="favorites" id="acc-tab-favorites" class="acc-tab-btn pb-2.5 border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">Mes Favoris (<span id="acc-fav-count">0</span>)</button>
+                <button type="button" data-action="account-tab" data-tab="auth" id="acc-tab-auth" class="acc-tab-btn pb-2.5 border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">Connexion / Inscription</button>
+            </div>
+
+            <!-- Corps -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                <div id="acc-panel-orders" class="space-y-3"></div>
+                <div id="acc-panel-messages" class="hidden space-y-4"></div>
+                <div id="acc-panel-favorites" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                <div id="acc-panel-auth" class="hidden max-w-md mx-auto space-y-4 text-xs">
+                    <form id="custom-auth-form" class="space-y-3 bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                        <h4 class="font-black text-sm text-gray-900">Connexion ou Création de compte personnalisé</h4>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Nom complet / Boutique</label>
+                            <input type="text" id="auth-input-name" required placeholder="ex: Anna Nowak" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Email</label>
+                            <input type="email" id="auth-input-email" required placeholder="anna.nowak@allegro.pl" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Rôle</label>
+                            <select id="auth-input-role" class="w-full border border-gray-300 rounded-xl px-3 py-2 bg-white font-bold">
+                                <option value="buyer">Acheteur Smart!</option>
+                                <option value="seller">Vendeur Pro</option>
+                                <option value="admin">Administrateur CMS</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold py-2.5 rounded-xl uppercase tracking-wider transition">
+                            Valider et activer ce compte
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CMS ADMIN & VENDEUR ==================== -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-1 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+            <!-- Header -->
+            <div class="bg-gray-900 text-white px-4 sm:px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-allegro-orange flex items-center justify-center text-white text-lg font-black">
+                        <i class="fa-solid fa-store"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg">Allegro Sales Center & Admin CMS</h3>
+                        <p class="text-xs text-gray-400">Produits, stocks, expéditions InPost, messagerie vendeur & Supabase</p>
+                    </div>
+                </div>
+                <button type="button" data-action="close-modal" data-target="admin-modal" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Onglets Admin -->
+            <div class="flex overflow-x-auto no-scrollbar border-b border-gray-200 bg-gray-50 px-3 sm:px-6 pt-2 gap-2 shrink-0">
+                <button type="button" data-action="admin-tab" data-tab="products" id="adm-tab-products" class="adm-tab-btn px-4 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-allegro-orange text-allegro-orange whitespace-nowrap">
+                    <i class="fa-solid fa-boxes-stacked mr-1.5"></i> Produits & Stocks (<span id="adm-prod-count">0</span>)
+                </button>
+                <button type="button" data-action="admin-tab" data-tab="orders" id="adm-tab-orders" class="adm-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">
+                    <i class="fa-solid fa-truck-ramp-box mr-1.5"></i> Commandes & Expéditions (<span id="adm-order-count">0</span>)
+                </button>
+                <button type="button" data-action="admin-tab" data-tab="messages" id="adm-tab-messages" class="adm-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">
+                    <i class="fa-solid fa-comments mr-1.5"></i> Messagerie Vendeur (<span id="adm-msg-count">0</span>)
+                </button>
+                <button type="button" data-action="admin-tab" data-tab="settings" id="adm-tab-settings" class="adm-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900 whitespace-nowrap">
+                    <i class="fa-solid fa-database mr-1.5"></i> Configuration & Supabase
+                </button>
+            </div>
+
+            <!-- Corps Admin -->
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/50">
+                <!-- TAB 1 : PRODUITS -->
+                <div id="adm-panel-products" class="space-y-6">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 id="adm-form-heading" class="font-extrabold text-sm sm:text-base text-gray-900">
+                                <i class="fa-solid fa-plus-circle text-allegro-orange mr-1.5"></i> Ajouter / Modifier une offre
+                            </h4>
+                            <button type="button" data-action="reset-admin-form" class="text-xs text-gray-500 hover:text-allegro-orange font-bold">Nouveau formulaire</button>
+                        </div>
+
+                        <form id="admin-product-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+                            <input type="hidden" id="adm-prod-id">
+                            <div class="sm:col-span-2">
+                                <label class="block font-bold text-gray-700 mb-1">Titre du produit *</label>
+                                <input type="text" id="adm-prod-title" required placeholder="ex: Samsung Galaxy S24 Ultra 512 Go" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 focus:outline-none focus:border-allegro-orange">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Catégorie *</label>
+                                <select id="adm-prod-cat" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 bg-white">
+                                    <option value="Électronique">Électronique</option>
+                                    <option value="Maison & Jardin">Maison & Jardin</option>
+                                    <option value="Mode">Mode</option>
+                                    <option value="Automobile">Automobile</option>
+                                    <option value="Santé & Beauté">Santé & Beauté</option>
+                                    <option value="Supermarché">Supermarché</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Stock disponible *</label>
+                                <input type="number" id="adm-prod-stock" required min="0" value="20" class="w-full border border-gray-300 rounded-xl px-3 py-2.5">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Prix de vente (PLN) *</label>
+                                <input type="number" id="adm-prod-price" required step="0.01" min="1" placeholder="299.00" class="w-full border border-gray-300 rounded-xl px-3 py-2.5">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Ancien prix barré (PLN)</label>
+                                <input type="number" id="adm-prod-old-price" step="0.01" placeholder="399.00" class="w-full border border-gray-300 rounded-xl px-3 py-2.5">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Vendeur / Boutique</label>
+                                <input type="text" id="adm-prod-seller" value="TechStore PL" class="w-full border border-gray-300 rounded-xl px-3 py-2.5">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Photo (URL ou Upload Mobile)</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="adm-prod-img" placeholder="https://..." class="flex-1 min-w-0 border border-gray-300 rounded-xl px-2.5 py-2.5">
+                                    <label class="cursor-pointer bg-gray-100 hover:bg-gray-200 border border-gray-300 px-3 py-2.5 rounded-xl font-bold text-gray-700 flex items-center shrink-0" title="Choisir une photo">
+                                        <i class="fa-solid fa-camera text-allegro-orange"></i>
+                                        <input type="file" id="adm-prod-file" accept="image/*" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-gray-100">
+                                <div class="flex items-center gap-5">
+                                    <label class="flex items-center gap-2 cursor-pointer font-extrabold text-allegro-smart">
+                                        <input type="checkbox" id="adm-prod-smart" checked class="w-4 h-4 accent-allegro-smart">
+                                        <span>Badge Allegro Smart!</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer font-extrabold text-red-600">
+                                        <input type="checkbox" id="adm-prod-flash" class="w-4 h-4 accent-red-600">
+                                        <span>Vente Flash</span>
+                                    </label>
+                                </div>
+                                <button type="submit" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-6 py-2.5 rounded-xl uppercase tracking-wider shadow-sm transition">
+                                    Enregistrer le produit
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Tableau Produits -->
+                    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-gray-100 text-gray-600 font-extrabold uppercase border-b border-gray-200">
+                                    <tr>
+                                        <th class="p-3">Produit</th>
+                                        <th class="p-3">Catégorie</th>
+                                        <th class="p-3">Prix</th>
+                                        <th class="p-3">Stock</th>
+                                        <th class="p-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adm-products-tbody" class="divide-y divide-gray-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2 : COMMANDES & EXPÉDITIONS -->
+                <div id="adm-panel-orders" class="hidden space-y-3"></div>
+
+                <!-- TAB 3 : MESSAGERIE VENDEUR -->
+                <div id="adm-panel-messages" class="hidden space-y-3"></div>
+
+                <!-- TAB 4 : CONFIGURATION & SUPABASE -->
+                <div id="adm-panel-settings" class="hidden space-y-5 text-xs">
+                    <!-- Taux de change -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 space-y-3">
+                        <h4 class="font-extrabold text-sm text-gray-900">Taux de Change Multi-Devises & Seuil Smart!</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">1 PLN en EUR (€)</label>
+                                <input type="number" id="cfg-rate-eur" step="0.01" value="0.23" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">1 PLN en USD ($)</label>
+                                <input type="number" id="cfg-rate-usd" step="0.01" value="0.25" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Seuil Smart! (PLN)</label>
+                                <input type="number" id="cfg-smart-limit" step="1" value="45" class="w-full border border-gray-300 rounded-xl px-3 py-2 font-bold">
+                            </div>
+                        </div>
+                        <button type="button" data-action="save-rates" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-4 py-2.5 rounded-xl transition">
+                            Appliquer les taux & seuils
+                        </button>
+                    </div>
+
+                    <!-- Supabase -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-extrabold text-sm text-gray-900">Connexion Supabase PostgreSQL + Storage</h4>
+                            <span id="adm-supa-badge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">Mode Local Sandbox</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Supabase Project URL</label>
+                                <input type="url" id="cfg-supa-url" placeholder="https://xyzcompany.supabase.co" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 font-mono">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-gray-700 mb-1">Supabase Anon Key</label>
+                                <input type="password" id="cfg-supa-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full border border-gray-300 rounded-xl px-3 py-2.5 font-mono">
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-action="connect-supabase" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-plug mr-1"></i> Connecter & Synchroniser
+                            </button>
+                            <button type="button" data-action="open-legal" data-tab="rodo" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold px-4 py-2.5 rounded-xl transition">
+                                <i class="fa-solid fa-scale-balanced mr-1"></i> Conformité RGPD / RODO
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Schéma SQL RLS -->
+                    <div class="bg-gray-900 text-gray-100 p-4 sm:p-5 rounded-2xl space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <h4 class="font-extrabold text-sm text-white"><i class="fa-solid fa-code text-allegro-orange mr-1"></i> Schéma PostgreSQL Supabase + Politiques RLS</h4>
+                            <button type="button" data-action="copy-sql" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-copy"></i> Copier le SQL
+                            </button>
+                        </div>
+                        <pre id="supabase-sql-snippet" class="bg-black/70 p-3.5 rounded-xl overflow-x-auto text-[11px] font-mono text-emerald-300 leading-relaxed max-h-60">-- Tables principales & Politiques RLS Allegro.pl
+CREATE TABLE IF NOT EXISTS allegro_products (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  price_pln NUMERIC(10,2) NOT NULL,
+  old_price_pln NUMERIC(10,2),
+  stock INTEGER DEFAULT 10,
+  rating NUMERIC(2,1) DEFAULT 4.9,
+  reviews INTEGER DEFAULT 1,
+  smart BOOLEAN DEFAULT true,
+  flash_deal BOOLEAN DEFAULT false,
+  seller TEXT DEFAULT 'TechStore PL',
+  images JSONB DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS allegro_orders (
+  id TEXT PRIMARY KEY,
+  user_email TEXT NOT NULL,
+  delivery_method TEXT NOT NULL,
+  paczkomat TEXT,
+  inpost_tracking TEXT,
+  payment_method TEXT NOT NULL,
+  status TEXT DEFAULT 'Payé',
+  total_pln NUMERIC(10,2) NOT NULL,
+  vat_info JSONB,
+  items JSONB NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS allegro_reviews (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  product_id BIGINT REFERENCES allegro_products(id) ON DELETE CASCADE,
+  user_email TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  rating INTEGER CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL,
+  verified_purchase BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS allegro_messages (
+  id TEXT PRIMARY KEY,
+  product_id BIGINT,
+  product_title TEXT,
+  order_id TEXT,
+  buyer_email TEXT NOT NULL,
+  buyer_name TEXT NOT NULL,
+  seller_name TEXT NOT NULL,
+  is_dispute BOOLEAN DEFAULT false,
+  status TEXT DEFAULT 'Ouvert',
+  thread JSONB DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+ALTER TABLE allegro_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE allegro_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE allegro_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE allegro_messages ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Lecture publique catalogue" ON allegro_products FOR SELECT USING (true);
+CREATE POLICY "Isolation commandes acheteur" ON allegro_orders FOR SELECT USING (user_email = auth.jwt()->>'email');
+CREATE POLICY "Avis acheteurs vérifiés" ON allegro_reviews FOR INSERT WITH CHECK (EXISTS (SELECT 1 FROM allegro_orders o WHERE o.user_email = auth.jwt()->>'email'));</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL FACTURA VAT / NIP ==================== -->
+    <div id="invoice-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+            <div class="px-5 py-3.5 bg-gray-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice text-allegro-orange"></i>
+                    <span class="font-extrabold text-sm">Faktura VAT / Reçu Fiscal Européen (TVA 23%)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-action="print-invoice" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-print"></i> Imprimer / PDF
+                    </button>
+                    <button type="button" data-action="close-modal" data-target="invoice-modal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="invoice-printable-area" class="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs text-gray-800 bg-white"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL MENTIONS LÉGALES (REGULAMIN, RODO, 14 JOURS) ==================== -->
+    <div id="legal-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+            <div class="px-5 py-4 bg-gray-900 text-white flex items-center justify-between">
+                <h3 class="font-extrabold text-base">Informations Légales & Conformité UE / RODO</h3>
+                <button type="button" data-action="close-modal" data-target="legal-modal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="flex border-b border-gray-200 bg-gray-50 px-5 pt-2 gap-4 text-xs font-extrabold">
+                <button type="button" data-action="legal-tab" data-tab="cgv" id="leg-tab-cgv" class="leg-tab-btn pb-2.5 border-b-2 border-allegro-orange text-allegro-orange">Regulamin (CGV)</button>
+                <button type="button" data-action="legal-tab" data-tab="rodo" id="leg-tab-rodo" class="leg-tab-btn pb-2.5 border-b-2 border-transparent text-gray-600">Politique RODO / RGPD</button>
+                <button type="button" data-action="legal-tab" data-tab="retractation" id="leg-tab-retractation" class="leg-tab-btn pb-2.5 border-b-2 border-transparent text-gray-600">Rétractation 14 jours</button>
+            </div>
+            <div id="legal-modal-body" class="p-5 overflow-y-auto text-xs text-gray-700 leading-relaxed space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- ==================== BANDEAU COOKIES RGPD / RODO ==================== -->
+    <div id="rodo-banner" class="hidden fixed bottom-3 left-3 right-3 sm:left-6 sm:right-auto sm:max-w-lg z-40 bg-gray-900 text-white p-4 rounded-2xl shadow-2xl border border-gray-700 space-y-3 text-xs">
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-allegro-orange/20 text-allegro-orange flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="space-y-1">
+                <p class="font-extrabold text-sm">Protection de votre vie privée (RGPD / RODO)</p>
+                <p class="text-gray-300 leading-relaxed">
+                    Nous utilisons des cookies essentiels pour votre panier, vos consignes Paczkomat® et la sécurité BLIK.
+                    <button type="button" data-action="open-legal" data-tab="rodo" class="underline text-allegro-orange font-bold ml-1">Consulter la politique RODO</button>
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+            <button type="button" data-action="accept-rodo" data-level="essential" class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold transition">Essentiels uniquement</button>
+            <button type="button" data-action="accept-rodo" data-level="all" class="px-4 py-2 rounded-xl bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold transition">Tout accepter</button>
+        </div>
+    </div>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-gray-200 mt-10">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs text-gray-600">
+            <div class="space-y-2">
+                <span class="text-2xl font-black tracking-tighter text-allegro-orange">allegro</span>
+                <p class="leading-relaxed">La place de marché e-commerce N°1 en Pologne et Europe centrale. Livraison Paczkomat® InPost et paiements instantanés BLIK.</p>
+            </div>
+            <div class="space-y-1.5">
+                <h4 class="font-extrabold text-gray-900 uppercase">Acheter & Protection</h4>
+                <p><button type="button" data-action="toggle-quick-smart" class="hover:text-allegro-orange">Allegro Smart! Livraison gratuite</button></p>
+                <p><button type="button" data-action="open-account" data-tab="messages" class="hover:text-allegro-orange">Allegro Protect & Dyskusje (Litiges)</button></p>
+                <p><button type="button" data-action="open-cart" class="hover:text-allegro-orange">Paiements BLIK, Stripe & Factura VAT</button></p>
+            </div>
+            <div class="space-y-1.5">
+                <h4 class="font-extrabold text-gray-900 uppercase">Informations Légales (UE)</h4>
+                <p><button type="button" data-action="open-legal" data-tab="cgv" class="hover:text-allegro-orange">Conditions Générales (Regulamin)</button></p>
+                <p><button type="button" data-action="open-legal" data-tab="rodo" class="hover:text-allegro-orange">Politique de confidentialité (RODO)</button></p>
+                <p><button type="button" data-action="open-legal" data-tab="retractation" class="hover:text-allegro-orange">Droit de rétractation 14 jours</button></p>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-gray-900 uppercase">Application Mobile & Sécurité</h4>
+                <div class="flex gap-2">
+                    <span class="px-3 py-1.5 bg-gray-900 text-white rounded-lg font-bold"><i class="fa-brands fa-apple mr-1"></i> App Store</span>
+                    <span class="px-3 py-1.5 bg-gray-900 text-white rounded-lg font-bold"><i class="fa-brands fa-google-play mr-1"></i> Google Play</span>
+                </div>
+                <p class="text-[11px] text-gray-400 pt-1">© 2026 Allegro.pl Sp. z o.o. — NIP: 525-26-74-798.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== TOASTS ==================== -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== ARCHITECTURE JAVASCRIPT MODULAIRE ==================== -->
+    <script>
+        'use strict';
+
+        // 1. DONNÉES ET ÉTAT CENTRALISÉ
+        const CURRENCIES = {
+            PLN: { symbol: 'zł', rate: 1, before: false },
+            EUR: { symbol: '€', rate: 0.23, before: false },
+            USD: { symbol: '$', rate: 0.25, before: true }
+        };
+
+        const DEMO_PROFILES = {
+            buyer: { name: 'Jan Kowalski', initials: 'JK', email: 'jan.kowalski@allegro.pl', role: 'buyer', badge: 'Acheteur Smart!' },
+            seller: { name: 'TechStore PL', initials: 'TS', email: 'contact@techstore.pl', role: 'seller', badge: 'Vendeur Pro' },
+            admin: { name: 'Admin Allegro', initials: 'AD', email: 'admin@allegro.pl', role: 'admin', badge: 'Admin CMS' }
+        };
+
+        let PRODUCTS = [
+            {
+                id: 1,
+                title: "Sony WH-1000XM5 Casque Sans Fil Réduction de Bruit Active",
+                category: "Électronique",
+                pricePLN: 1199.00,
+                oldPricePLN: 1599.00,
+                stock: 16,
+                rating: 4.9,
+                reviews: 412,
+                smart: true,
+                flashDeal: true,
+                soldPercent: 84,
+                seller: "Oficjalny Sklep Sony",
+                images: [
+                    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Autonomie jusqu'à 30 heures", "8 microphones réduction de bruit IA", "Charge rapide USB-C (3 min = 3h)", "Bluetooth 5.2 Multipoint"]
+            },
+            {
+                id: 2,
+                title: "Apple iPhone 15 Pro 256 Go Titane Naturel 5G",
+                category: "Électronique",
+                pricePLN: 4899.00,
+                oldPricePLN: 5499.00,
+                stock: 9,
+                rating: 4.9,
+                reviews: 829,
+                smart: true,
+                flashDeal: false,
+                seller: "iSpot Apple Authorized",
+                images: [
+                    "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Puce A17 Pro gravée en 3 nm", "Écran Super Retina XDR 6,1\" ProMotion", "Titane qualité aérospatiale", "Garantie fabricant 24 mois"]
+            },
+            {
+                id: 3,
+                title: "Roborock S8 Pro Ultra Aspirateur Robot Laveur Auto-Nettoyant",
+                category: "Maison & Jardin",
+                pricePLN: 3699.00,
+                oldPricePLN: 4599.00,
+                stock: 14,
+                rating: 4.8,
+                reviews: 295,
+                smart: true,
+                flashDeal: true,
+                soldPercent: 72,
+                seller: "Roborock Polska",
+                images: [
+                    "https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Aspiration HyperForce 6000 Pa", "Station RockDock Ultra tout-en-un", "Navigation LiDAR PreciSense 3D", "Double brosse DuoRoller"]
+            },
+            {
+                id: 4,
+                title: "Nike Air Max 90 Chaussures de Sport Homme Blanc/Noir",
+                category: "Mode",
+                pricePLN: 449.00,
+                oldPricePLN: 629.00,
+                stock: 32,
+                rating: 4.7,
+                reviews: 530,
+                smart: true,
+                flashDeal: true,
+                soldPercent: 91,
+                seller: "Nike Official Store",
+                images: [
+                    "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80",
+                    "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Amorti Max Air visible au talon", "Empeigne cuir et mesh respirant", "Semelle extérieure gaufrée", "Pointures 40 à 46"]
+            },
+            {
+                id: 5,
+                title: "De'Longhi Magnifica Evo Machine à Expresso Automatique",
+                category: "Maison & Jardin",
+                pricePLN: 1849.00,
+                oldPricePLN: 2299.00,
+                stock: 11,
+                rating: 4.9,
+                reviews: 641,
+                smart: true,
+                flashDeal: false,
+                seller: "Euro-RTV-AGD",
+                images: [
+                    "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Système LatteCrema Hot automatique", "Broyeur à grains acier 13 niveaux", "7 recettes en accès direct", "Pression 15 bars"]
+            },
+            {
+                id: 6,
+                title: "Caméra Embarquée Dashcam 70mai A810 4K UHD GPS + Arrière",
+                category: "Automobile",
+                pricePLN: 679.00,
+                oldPricePLN: 849.00,
+                stock: 21,
+                rating: 4.8,
+                reviews: 318,
+                smart: true,
+                flashDeal: true,
+                soldPercent: 65,
+                seller: "AutoTech Pro",
+                images: [
+                    "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Capteur Sony STARVIS 2 IMX678 4K", "Vision nocturne HDR", "GPS intégré & alertes ADAS", "Mode parking 24h"]
+            },
+            {
+                id: 7,
+                title: "Dyson Airwrap Multi-Styler Complete Long Coffret Coiffure",
+                category: "Santé & Beauté",
+                pricePLN: 2199.00,
+                oldPricePLN: 2499.00,
+                stock: 7,
+                rating: 4.9,
+                reviews: 189,
+                smart: true,
+                flashDeal: false,
+                seller: "Dyson Official",
+                images: [
+                    "https://images.unsplash.com/photo-1522338242992-e1a54906a8da?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Effet Coanda sans chaleur extrême", "6 embouts inclus cheveux longs", "Contrôle intelligent température", "Coffret bleu de Prusse"]
+            },
+            {
+                id: 8,
+                title: "Café en Grains Lavazza Qualità Oro 1 kg 100% Arabica",
+                category: "Supermarché",
+                pricePLN: 64.90,
+                oldPricePLN: 82.00,
+                stock: 85,
+                rating: 4.9,
+                reviews: 1240,
+                smart: true,
+                flashDeal: false,
+                seller: "Supermarket Allegro",
+                images: [
+                    "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["100% grains d'Arabica sélectionnés", "Notes florales et fruitées", "Torréfaction moyenne italienne", "Idéal machines automatiques"]
+            },
+            {
+                id: 9,
+                title: "Bosch Professional GSR 18V-55 Perceuse-Visseuse + 2 Batteries",
+                category: "Maison & Jardin",
+                pricePLN: 789.00,
+                oldPricePLN: 950.00,
+                stock: 19,
+                rating: 4.8,
+                reviews: 204,
+                smart: false,
+                flashDeal: false,
+                seller: "Narzedzia24",
+                images: [
+                    "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80"
+                ],
+                specs: ["Moteur sans charbon Brushless", "Couple maximal 55 Nm", "2 batteries 18V 2.0Ah + chargeur", "Coffret L-BOXX inclus"]
+            }
+        ];
+
+        const state = {
+            currency: 'PLN',
+            smartThresholdPLN: 45,
+            searchQuery: '',
+            category: 'ALL',
+            onlySmart: false,
+            minPrice: null,
+            maxPrice: null,
+            minRating: 0,
+            sortBy: 'relevance',
+            user: { ...DEMO_PROFILES.buyer },
+            cartStep: 'items',
+            cart: [{ productId: 8, quantity: 1 }],
+            favorites: [1, 4],
+            orders: [
+                {
+                    id: 'ALG-774192-PL',
+                    date: '19 Nov 2026',
+                    customerEmail: 'jan.kowalski@allegro.pl',
+                    status: 'Livré',
+                    deliveryMethod: 'Paczkomat® InPost 24/7',
+                    paczkomat: 'WAW01M - Warszawa, ul. Marszałkowska 115',
+                    inpostTracking: '63200084719204',
+                    payment: 'BLIK',
+                    totalPLN: 449.00,
+                    vatInfo: {
+                        company: 'Kowalski Tech Sp. z o.o.',
+                        nip: 'PL5252674798',
+                        address: 'ul. Marszałkowska 115, 00-102 Warszawa'
+                    },
+                    productIds: [4],
+                    items: ['Nike Air Max 90 Chaussures de Sport Homme Blanc/Noir (x1)']
+                }
+            ],
+            reviews: [
+                {
+                    id: 101,
+                    productId: 4,
+                    userEmail: 'jan.kowalski@allegro.pl',
+                    authorName: 'Jan K.',
+                    rating: 5,
+                    comment: 'Chaussures 100% originales, livrées dès le lendemain dans mon Paczkomat WAW01M. Confort exceptionnel !',
+                    date: '20 Nov 2026',
+                    verified: true
+                },
+                {
+                    id: 102,
+                    productId: 1,
+                    userEmail: 'anna.nowak@allegro.pl',
+                    authorName: 'Anna N.',
+                    rating: 5,
+                    comment: 'Réduction de bruit incroyable dans le train. Factura VAT téléchargée en 1 clic.',
+                    date: '18 Nov 2026',
+                    verified: true
+                }
+            ],
+            messages: [
+                {
+                    id: 'DYS-4091',
+                    productId: 4,
+                    productTitle: 'Nike Air Max 90 Chaussures de Sport Homme Blanc/Noir',
+                    orderId: 'ALG-774192-PL',
+                    buyerEmail: 'jan.kowalski@allegro.pl',
+                    buyerName: 'Jan Kowalski',
+                    sellerName: 'Nike Official Store',
+                    isDispute: false,
+                    status: 'Ouvert',
+                    thread: [
+                        { sender: 'buyer', name: 'Jan Kowalski', text: 'Bonjour, la facture TVA avec mon numéro NIP est-elle disponible pour cette commande ?', time: 'Hier, 14:20' },
+                        { sender: 'seller', name: 'Nike Official Store', text: 'Bonjour Jan ! Oui, vous pouvez l’imprimer directement depuis Mes Commandes.', time: 'Hier, 14:32' }
+                    ]
+                }
+            ],
+            lastReceipt: '',
+            supabase: null
+        };
+
+        // 2. UTILITAIRES DE FORMATAGE & SÉCURITÉ HTML
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatPrice(amountPLN) {
+            const cfg = CURRENCIES[state.currency] || CURRENCIES.PLN;
+            const converted = (Number(amountPLN) || 0) * cfg.rate;
+            const formatted = converted.toFixed(2).replace('.', ',');
+            return cfg.before ? `${cfg.symbol}${formatted}` : `${formatted} ${cfg.symbol}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-gray-900 text-white border-l-4 border-allegro-smart',
+                info: 'bg-gray-900 text-white border-l-4 border-allegro-orange',
+                error: 'bg-red-700 text-white border-l-4 border-white'
+            };
+            toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-xl shadow-xl text-xs font-bold flex items-center gap-2.5 transition-all duration-300 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-allegro-orange'}"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // 3. RENDU DU CATALOGUE & DES VENTES FLASH
+        function renderAllPricesAndCatalog() {
+            document.getElementById('topbar-smart-threshold').textContent = formatPrice(state.smartThresholdPLN);
+            renderFlashDeals();
+            renderProducts();
+            updateCartUI();
+            updateFavUI();
+            renderAccountOrders();
+            renderAdminProducts();
+            renderAdminOrders();
+        }
+
+        function renderFlashDeals() {
+            const grid = document.getElementById('flash-deals-grid');
+            const deals = PRODUCTS.filter(p => p.flashDeal).slice(0, 4);
+
+            grid.innerHTML = deals.map(p => {
+                const discount = p.oldPricePLN ? Math.round(((p.oldPricePLN - p.pricePLN) / p.oldPricePLN) * 100) : 20;
+                const sold = p.soldPercent || 78;
+                return `
+                    <div data-action="open-product" data-id="${p.id}" class="border border-gray-200 hover:border-allegro-orange rounded-2xl p-3 flex flex-col justify-between bg-white hover:shadow-md transition cursor-pointer group">
+                        <div>
+                            <div class="relative rounded-xl overflow-hidden bg-gray-50 aspect-square mb-2.5">
+                                <img src="${escapeHTML(p.images[0])}" alt="${escapeHTML(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/FF5A00/FFFFFF?text=Allegro'">
+                                <span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-md">-${discount}%</span>
+                                ${p.smart ? '<span class="absolute bottom-2 left-2 bg-allegro-smartBg text-allegro-smart text-[10px] font-extrabold px-2 py-0.5 rounded italic shadow-xs"><i class="fa-solid fa-bolt mr-0.5"></i>Smart!</span>' : ''}
+                            </div>
+                            <h3 class="text-xs font-bold text-gray-800 line-clamp-2 group-hover:text-allegro-orange transition">${escapeHTML(p.title)}</h3>
+                        </div>
+                        <div class="mt-3 space-y-2">
+                            <div>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-base font-black text-allegro-orange">${formatPrice(p.pricePLN)}</span>
+                                    ${p.oldPricePLN ? `<span class="text-[11px] text-gray-400 line-through">${formatPrice(p.oldPricePLN)}</span>` : ''}
+                                </div>
+                                <div class="mt-1.5 space-y-1">
+                                    <div class="flex justify-between text-[10px] font-bold text-gray-500">
+                                        <span>Vendus : ${sold}%</span>
+                                        <span>Reste ${p.stock}</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-allegro-orange rounded-full" style="width: ${sold}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" data-action="add-to-cart" data-id="${p.id}" class="w-full bg-orange-50 hover:bg-allegro-orange text-allegro-orange hover:text-white font-extrabold py-2 rounded-xl text-xs transition">
+                                Ajouter au panier
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getFilteredProducts() {
+            let list = [...PRODUCTS];
+            if (state.category !== 'ALL') {
+                list = list.filter(p => p.category === state.category);
+            }
+            if (state.searchQuery.trim() !== '') {
+                const q = state.searchQuery.toLowerCase();
+                list = list.filter(p =>
+                    p.title.toLowerCase().includes(q) ||
+                    p.category.toLowerCase().includes(q) ||
+                    p.seller.toLowerCase().includes(q)
+                );
+            }
+            if (state.onlySmart) {
+                list = list.filter(p => p.smart);
+            }
+            if (state.minPrice !== null && !isNaN(state.minPrice) && state.minPrice > 0) {
+                list = list.filter(p => p.pricePLN >= state.minPrice);
+            }
+            if (state.maxPrice !== null && !isNaN(state.maxPrice) && state.maxPrice > 0) {
+                list = list.filter(p => p.pricePLN <= state.maxPrice);
+            }
+            if (state.minRating > 0) {
+                list = list.filter(p => p.rating >= state.minRating);
+            }
+            if (state.sortBy === 'price-asc') list.sort((a, b) => a.pricePLN - b.pricePLN);
+            if (state.sortBy === 'price-desc') list.sort((a, b) => b.pricePLN - a.pricePLN);
+            if (state.sortBy === 'rating') list.sort((a, b) => b.rating - a.rating);
+            return list;
+        }
+
+        function renderProducts() {
+            const list = getFilteredProducts();
+            document.getElementById('catalog-count').textContent = list.length;
+            document.getElementById('catalog-cat-label').textContent = state.category === 'ALL' ? '(Toutes catégories)' : `(${state.category})`;
+
+            const grid = document.getElementById('products-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-gray-200 space-y-3">
+                        <i class="fa-solid fa-magnifying-glass text-3xl text-gray-300"></i>
+                        <p class="font-extrabold text-gray-800 text-sm">Aucune offre ne correspond à vos filtres.</p>
+                        <button type="button" data-action="reset-filters" class="bg-allegro-orange text-white font-bold px-4 py-2 rounded-xl text-xs">Réinitialiser les filtres</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = list.map(p => {
+                const isFav = state.favorites.includes(p.id);
+                return `
+                    <div data-action="open-product" data-id="${p.id}" class="bg-white rounded-2xl border border-gray-200 hover:border-allegro-orange hover:shadow-md transition p-3.5 flex flex-col justify-between cursor-pointer group">
+                        <div>
+                            <div class="relative rounded-xl overflow-hidden bg-gray-50 aspect-square mb-3">
+                                <img src="${escapeHTML(p.images[0])}" alt="${escapeHTML(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.src='https://placehold.co/400x400/FF5A00/FFFFFF?text=Allegro'">
+                                <button type="button" data-action="toggle-fav" data-id="${p.id}" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white shadow-sm flex items-center justify-center text-sm ${isFav ? 'text-red-500' : 'text-gray-400 hover:text-red-500'} transition" title="Ajouter aux favoris">
+                                    <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                                </button>
+                                ${p.flashDeal ? '<span class="absolute top-2.5 left-2.5 bg-allegro-orange text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md">Vente Flash</span>' : ''}
+                            </div>
+
+                            <div class="flex items-center justify-between text-[11px] text-gray-500 mb-1">
+                                <span class="font-semibold truncate max-w-[140px]">${escapeHTML(p.seller)}</span>
+                                <span class="font-bold text-gray-800"><i class="fa-solid fa-star text-amber-400 mr-0.5"></i>${p.rating.toFixed(1)} (${p.reviews})</span>
+                            </div>
+
+                            <h3 class="text-xs sm:text-sm font-bold text-gray-800 line-clamp-2 group-hover:text-allegro-orange transition leading-snug">${escapeHTML(p.title)}</h3>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-gray-100 space-y-2.5">
+                            <div>
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-lg font-black text-gray-900">${formatPrice(p.pricePLN)}</span>
+                                    ${p.oldPricePLN ? `<span class="text-xs text-gray-400 line-through">${formatPrice(p.oldPricePLN)}</span>` : ''}
+                                </div>
+                                <div class="flex items-center justify-between mt-1">
+                                    ${p.smart
+                                        ? '<span class="inline-flex items-center text-[11px] font-extrabold text-allegro-smart bg-allegro-smartBg px-2 py-0.5 rounded italic"><i class="fa-solid fa-bolt mr-1"></i>Smart!</span>'
+                                        : '<span class="text-[11px] text-gray-500">Livraison dès 10,99 zł</span>'}
+                                    <span class="text-[11px] text-emerald-700 font-semibold">Livraison demain</span>
+                                </div>
+                            </div>
+
+                            <button type="button" data-action="add-to-cart" data-id="${p.id}" class="w-full bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold py-2.5 rounded-xl text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-bag-shopping"></i> Ajouter au panier
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 4. MODAL FICHE PRODUIT, AVIS VÉRIFIÉS & MESSAGERIE
+        function openProductModal(productId) {
+            const p = PRODUCTS.find(item => item.id === productId);
+            if (!p) return;
+
+            document.getElementById('product-modal-cat').textContent = p.category;
+            const prodReviews = state.reviews.filter(r => r.productId === p.id);
+
+            const hasPurchased = state.orders.some(o =>
+                (o.productIds && o.productIds.includes(p.id)) ||
+                o.items.some(it => it.toLowerCase().includes(p.title.substring(0, 14).toLowerCase()))
+            );
+
+            const body = document.getElementById('product-modal-body');
+            body.innerHTML = `
+                <div class="space-y-4">
+                    <div class="rounded-2xl overflow-hidden border border-gray-200 bg-gray-50 aspect-square">
+                        <img id="product-detail-main-img" src="${escapeHTML(p.images[0])}" alt="${escapeHTML(p.title)}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/500x500/FF5A00/FFFFFF?text=Allegro'">
+                    </div>
+                    ${p.images.length > 1 ? `
+                        <div class="flex gap-2">
+                            ${p.images.map(img => `
+                                <img src="${escapeHTML(img)}" data-action="swap-product-img" data-src="${escapeHTML(img)}" class="w-16 h-16 rounded-xl object-cover border-2 border-gray-200 hover:border-allegro-orange cursor-pointer">
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <!-- AVIS VÉRIFIÉS -->
+                    <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-black uppercase text-gray-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-star text-amber-400"></i> Avis Acheteurs Vérifiés (${prodReviews.length})
+                            </h4>
+                            <span class="text-xs font-extrabold text-gray-900">${p.rating.toFixed(1)} / 5 (${p.reviews} notes)</span>
+                        </div>
+
+                        <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                            ${prodReviews.length === 0
+                                ? '<p class="text-[11px] text-gray-500">Aucun avis détaillé pour le moment. Soyez le premier acheteur vérifié !</p>'
+                                : prodReviews.map(rev => `
+                                    <div class="bg-white p-2.5 rounded-xl border border-gray-200 text-[11px] space-y-1">
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="font-extrabold text-gray-900">${escapeHTML(rev.authorName)}</span>
+                                                <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded text-[9px] font-extrabold">Achat vérifié ✓</span>
+                                            </div>
+                                            <span class="text-amber-400 font-bold">${'★'.repeat(rev.rating)}${'☆'.repeat(5 - rev.rating)}</span>
+                                        </div>
+                                        <p class="text-gray-700">${escapeHTML(rev.comment)}</p>
+                                        <p class="text-[10px] text-gray-400">${escapeHTML(rev.date)}</p>
+                                    </div>
+                                `).join('')
+                            }
+                        </div>
+
+                        ${hasPurchased ? `
+                            <form id="verified-review-form" data-product-id="${p.id}" class="pt-2 border-t border-gray-200 space-y-2">
+                                <p class="text-[11px] font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Achat vérifié sur votre compte — Publier un avis :</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <select id="review-rating-select" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-white">
+                                        <option value="5">★★★★★ (5/5)</option>
+                                        <option value="4">★★★★☆ (4/5)</option>
+                                        <option value="3">★★★☆☆ (3/5)</option>
+                                        <option value="2">★★☆☆☆ (2/5)</option>
+                                        <option value="1">★☆☆☆☆ (1/5)</option>
+                                    </select>
+                                    <input type="text" id="review-comment-input" required placeholder="Votre commentaire client..." class="flex-1 min-w-[140px] border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-allegro-orange">
+                                    <button type="submit" class="bg-gray-900 hover:bg-black text-white font-extrabold px-3 py-1.5 rounded-lg text-xs">Publier</button>
+                                </div>
+                            </form>
+                        ` : `
+                            <div class="pt-2 border-t border-gray-200 flex items-center justify-between gap-2">
+                                <span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i> Avis réservés aux acheteurs de cet article.</span>
+                                <button type="button" data-action="simulate-purchase-unlock" data-id="${p.id}" class="text-[10px] font-extrabold text-allegro-orange hover:underline shrink-0">
+                                    Simuler achat vérifié
+                                </button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+
+                <div class="flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between text-xs flex-wrap gap-2">
+                            <span class="font-bold text-gray-500">Vendeur : <strong class="text-gray-800">${escapeHTML(p.seller)}</strong></span>
+                            <button type="button" data-action="ask-seller" data-id="${p.id}" class="text-allegro-orange hover:underline font-extrabold flex items-center gap-1">
+                                <i class="fa-regular fa-comment-dots"></i> Poser une question au vendeur
+                            </button>
+                        </div>
+                        <h2 class="text-xl font-black text-gray-900 leading-snug">${escapeHTML(p.title)}</h2>
+
+                        <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 space-y-1.5">
+                            <div class="flex items-baseline gap-2.5">
+                                <span class="text-2xl font-black text-allegro-orange">${formatPrice(p.pricePLN)}</span>
+                                ${p.oldPricePLN ? `<span class="text-sm text-gray-400 line-through">${formatPrice(p.oldPricePLN)}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${p.smart ? '<span class="text-xs font-extrabold text-allegro-smart bg-allegro-smartBg px-2.5 py-0.5 rounded italic"><i class="fa-solid fa-bolt mr-1"></i>Allegro Smart! Livraison 0,00 zł</span>' : ''}
+                                <span class="text-xs text-gray-600 font-semibold">Stock : ${p.stock} disponibles</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <p class="text-xs font-extrabold uppercase text-gray-600">Caractéristiques :</p>
+                            <ul class="space-y-1 text-xs text-gray-700">
+                                ${(p.specs || ['Garantie constructeur 24 mois', 'Expédition 24h Paczkomat®']).map(s => `<li class="flex items-center gap-2"><i class="fa-solid fa-check text-allegro-smart"></i> ${escapeHTML(s)}</li>`).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200 text-xs flex items-center gap-2.5">
+                            <i class="fa-solid fa-shield-halved text-allegro-orange text-lg"></i>
+                            <span>Couvert par <strong>Allegro Protect</strong> : remboursement garanti jusqu'à 20 000 zł.</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5 pt-2">
+                        <div class="flex items-center gap-3 text-xs">
+                            <label for="product-detail-qty" class="font-extrabold text-gray-700">Quantité :</label>
+                            <input type="number" id="product-detail-qty" value="1" min="1" max="${Math.max(1, p.stock)}" class="w-20 border border-gray-300 rounded-xl px-3 py-2 font-extrabold text-center">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" data-action="detail-add-cart" data-id="${p.id}" class="bg-orange-50 hover:bg-orange-100 text-allegro-orange font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider border border-orange-200 transition">
+                                Ajouter au panier
+                            </button>
+                            <button type="button" data-action="detail-buy-now" data-id="${p.id}" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider shadow-md transition">
+                                Acheter maintenant
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        // 5. PANIER & TUNNEL DE COMMANDE
+        function addToCart(productId, qty = 1) {
+            const existing = state.cart.find(item => item.productId === productId);
+            if (existing) {
+                existing.quantity += qty;
+            } else {
+                state.cart.push({ productId, quantity: qty });
+            }
+            updateCartUI();
+            showToast('Article ajouté à votre panier Allegro !', 'success');
+        }
+
+        function setCartStep(step) {
+            state.cartStep = step;
+            document.getElementById('cart-view-items').classList.toggle('hidden', step !== 'items');
+            document.getElementById('cart-view-checkout').classList.toggle('hidden', step !== 'checkout');
+            document.getElementById('cart-view-success').classList.toggle('hidden', step !== 'success');
+            document.getElementById('cart-footer').classList.toggle('hidden', step === 'success');
+
+            const btn = document.getElementById('cart-primary-btn');
+            if (step === 'items') {
+                btn.textContent = 'Passer à la livraison Paczkomat® & Paiement';
+            } else if (step === 'checkout') {
+                btn.textContent = 'Confirmer et payer maintenant';
+            }
+        }
+
+        function updateCartUI() {
+            const totalItems = state.cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('header-cart-badge').textContent = totalItems;
+
+            let subtotalPLN = 0;
+            const container = document.getElementById('cart-view-items');
+
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 space-y-3">
+                        <i class="fa-solid fa-bag-shopping text-4xl text-gray-300"></i>
+                        <p class="text-sm font-extrabold text-gray-800">Votre panier Allegro est vide</p>
+                        <button type="button" data-action="close-modal" data-target="cart-drawer" class="bg-allegro-orange text-white font-bold px-4 py-2 rounded-xl text-xs">Continuer mes achats</button>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = state.cart.map(item => {
+                    const p = PRODUCTS.find(prod => prod.id === item.productId);
+                    if (!p) return '';
+                    subtotalPLN += p.pricePLN * item.quantity;
+                    return `
+                        <div class="flex gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                            <img src="${escapeHTML(p.images[0])}" class="w-16 h-16 rounded-lg object-cover bg-white shrink-0" onerror="this.src='https://placehold.co/80x80/FF5A00/FFFFFF?text=Allegro'">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-bold text-gray-800 line-clamp-2">${escapeHTML(p.title)}</p>
+                                <p class="text-sm font-black text-allegro-orange mt-1">${formatPrice(p.pricePLN * item.quantity)}</p>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <button type="button" data-action="cart-qty" data-id="${p.id}" data-delta="-1" class="w-6 h-6 rounded-lg bg-white border border-gray-300 font-bold text-xs hover:border-allegro-orange">-</button>
+                                    <span class="text-xs font-extrabold px-1">${item.quantity}</span>
+                                    <button type="button" data-action="cart-qty" data-id="${p.id}" data-delta="1" class="w-6 h-6 rounded-lg bg-white border border-gray-300 font-bold text-xs hover:border-allegro-orange">+</button>
+                                    <button type="button" data-action="cart-remove" data-id="${p.id}" class="ml-auto text-gray-400 hover:text-red-500 text-xs" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const threshold = state.smartThresholdPLN || 45;
+            const isSmartFree = subtotalPLN >= threshold;
+            const pct = Math.min(100, Math.round((subtotalPLN / threshold) * 100));
+            document.getElementById('cart-smart-bar').style.width = `${pct}%`;
+
+            if (subtotalPLN === 0) {
+                document.getElementById('cart-smart-label').textContent = `Livraison gratuite dès ${formatPrice(threshold)}`;
+            } else if (isSmartFree) {
+                document.getElementById('cart-smart-label').textContent = 'Livraison gratuite Smart! débloquée !';
+            } else {
+                document.getElementById('cart-smart-label').textContent = `Plus que ${formatPrice(threshold - subtotalPLN)} pour Smart!`;
+            }
+
+            const shippingPLN = (subtotalPLN === 0 || isSmartFree) ? 0 : 10.99;
+            const totalPLN = subtotalPLN + shippingPLN;
+
+            document.getElementById('cart-subtotal-price').textContent = formatPrice(subtotalPLN);
+            document.getElementById('cart-shipping-price').textContent = shippingPLN === 0 ? '0,00 zł (Smart!)' : formatPrice(shippingPLN);
+            document.getElementById('cart-total-price').textContent = formatPrice(totalPLN);
+        }
+
+        function processCheckoutOrder() {
+            const deliveryMethod = document.querySelector('input[name="delivery-method"]:checked').value;
+            const paczkomat = document.getElementById('checkout-paczkomat-select').value;
+            const paymentMethod = document.querySelector('input[name="payment-method"]:checked').value;
+            const customerEmail = document.getElementById('checkout-email-input').value.trim() || state.user.email;
+
+            if (paymentMethod === 'BLIK') {
+                const blikCode = document.getElementById('blik-code-field').value.replace(/\s+/g, '');
+                if (!/^\d{6}$/.test(blikCode)) {
+                    showToast('Veuillez saisir un code BLIK valide à 6 chiffres.', 'error');
+                    return;
+                }
+            }
+
+            let vatInfo = null;
+            if (document.getElementById('checkout-vat-checkbox').checked) {
+                const company = document.getElementById('checkout-vat-company').value.trim();
+                const nip = document.getElementById('checkout-vat-nip').value.trim();
+                const address = document.getElementById('checkout-vat-address').value.trim();
+                if (!company || !nip) {
+                    showToast('Veuillez renseigner le nom de société et le numéro NIP pour la Factura VAT.', 'error');
+                    return;
+                }
+                vatInfo = { company, nip, address: address || 'Adresse enregistrée' };
+            }
+
+            let subtotalPLN = 0;
+            const orderedIds = [];
+            const itemDescriptions = state.cart.map(item => {
+                const p = PRODUCTS.find(prod => prod.id === item.productId);
+                subtotalPLN += p.pricePLN * item.quantity;
+                orderedIds.push(p.id);
+                if (p.stock >= item.quantity) p.stock -= item.quantity;
+                return `${p.title} (x${item.quantity})`;
+            });
+
+            const totalPLN = subtotalPLN >= state.smartThresholdPLN ? subtotalPLN : subtotalPLN + 10.99;
+            const orderId = `ALG-${Math.floor(100000 + Math.random() * 900000)}-PL`;
+            const trackingCode = `632000${Math.floor(10000000 + Math.random() * 90000000)}`;
+            const today = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+
+            const newOrder = {
+                id: orderId,
+                date: today,
+                customerEmail,
+                status: 'Payé',
+                deliveryMethod,
+                paczkomat: deliveryMethod.includes('Paczkomat') ? paczkomat : deliveryMethod,
+                inpostTracking: trackingCode,
+                payment: paymentMethod,
+                totalPLN,
+                vatInfo,
+                productIds: orderedIds,
+                items: itemDescriptions
+            };
+
+            state.orders.unshift(newOrder);
+            state.cart = [];
+            updateCartUI();
+            renderProducts();
+            renderFlashDeals();
+
+            document.getElementById('receipt-order-id').textContent = orderId;
+            document.getElementById('receipt-inpost-id').textContent = trackingCode;
+            document.getElementById('receipt-delivery').textContent = newOrder.paczkomat;
+            document.getElementById('receipt-payment').textContent = paymentMethod;
+
+            state.lastReceipt = [
+                '=== REÇU OFFICIEL ALLEGRO.PL ===',
+                `Commande : ${orderId}`,
+                `Date : ${today}`,
+                `Client : ${customerEmail}`,
+                `Livraison : ${newOrder.paczkomat}`,
+                `Suivi InPost : ${trackingCode}`,
+                `Paiement : ${paymentMethod}`,
+                vatInfo ? `Factura VAT NIP : ${vatInfo.nip} (${vatInfo.company})` : 'Reçu particulier',
+                `Articles : ${itemDescriptions.join(' | ')}`,
+                `Total payé : ${formatPrice(totalPLN)}`
+            ].join('\n');
+
+            if (state.supabase) {
+                state.supabase.from('allegro_orders').insert({
+                    id: newOrder.id,
+                    user_email: newOrder.customerEmail,
+                    delivery_method: newOrder.deliveryMethod,
+                    paczkomat: newOrder.paczkomat,
+                    inpost_tracking: newOrder.inpostTracking,
+                    payment_method: newOrder.payment,
+                    status: newOrder.status,
+                    total_pln: newOrder.totalPLN,
+                    vat_info: newOrder.vatInfo,
+                    items: newOrder.items
+                }).catch(() => {});
+            }
+
+            setCartStep('success');
+            showToast(`Commande ${orderId} confirmée !`, 'success');
+        }
+
+        // 6. MON ALLEGRO (COMMANDES, FACTURA VAT, MESSAGERIE & LITIGES, FAVORIS)
+        function switchAccountTab(tab) {
+            ['orders', 'messages', 'favorites', 'auth'].forEach(t => {
+                document.getElementById(`acc-panel-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`acc-tab-${t}`);
+                btn.classList.toggle('border-allegro-orange', t === tab);
+                btn.classList.toggle('text-allegro-orange', t === tab);
+                btn.classList.toggle('border-transparent', t !== tab);
+                btn.classList.toggle('text-gray-600', t !== tab);
+            });
+            if (tab === 'orders') renderAccountOrders();
+            if (tab === 'messages') renderAccountMessages();
+            if (tab === 'favorites') renderAccountFavorites();
+        }
+
+        function renderAccountOrders() {
+            const container = document.getElementById('acc-panel-orders');
+            if (state.orders.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 text-center py-8">Aucune commande enregistrée.</p>';
+                return;
+            }
+            container.innerHTML = state.orders.map(o => `
+                <div class="p-4 border border-gray-200 rounded-xl bg-gray-50/70 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono font-black text-allegro-orange">${escapeHTML(o.id)}</span>
+                            <span class="text-gray-400">• ${escapeHTML(o.date)}</span>
+                            ${o.vatInfo ? `<span class="bg-blue-100 text-blue-800 text-[10px] font-extrabold px-2 py-0.5 rounded">NIP: ${escapeHTML(o.vatInfo.nip)}</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" data-action="open-invoice" data-order-id="${escapeHTML(o.id)}" class="px-2.5 py-1 rounded-lg bg-white border border-gray-300 hover:border-allegro-orange text-gray-800 font-extrabold text-[11px] transition flex items-center gap-1">
+                                <i class="fa-solid fa-file-invoice text-allegro-orange"></i> Voir Factura VAT
+                            </button>
+                            <span class="px-2.5 py-0.5 rounded-full font-extrabold ${o.status === 'Livré' ? 'bg-green-100 text-green-700' : (o.status === 'Litige' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-allegro-orange')}">
+                                ${escapeHTML(o.status)}
+                            </span>
+                        </div>
+                    </div>
+                    <p class="font-bold text-gray-800">${escapeHTML(o.items.join(', '))}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 text-[11px] text-gray-600">
+                        <span><i class="fa-solid fa-box text-allegro-orange mr-1"></i> ${escapeHTML(o.paczkomat)} • Suivi : <strong class="font-mono">${escapeHTML(o.inpostTracking)}</strong></span>
+                        <div class="flex items-center gap-3">
+                            <button type="button" data-action="open-order-dispute" data-order-id="${escapeHTML(o.id)}" class="text-red-600 hover:underline font-bold">
+                                <i class="fa-solid fa-shield-halved mr-0.5"></i> Ouvrir discussion / Litige
+                            </button>
+                            <span class="font-black text-sm text-gray-900">${formatPrice(o.totalPLN)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAccountMessages() {
+            document.getElementById('acc-msg-count').textContent = state.messages.length;
+            const container = document.getElementById('acc-panel-messages');
+            if (state.messages.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-500 text-center py-8">Aucune conversation en cours. Cliquez sur « Poser une question au vendeur » sur une fiche produit.</p>';
+                return;
+            }
+            container.innerHTML = state.messages.map(m => `
+                <div class="border ${m.isDispute ? 'border-red-300 bg-red-50/20' : 'border-gray-200 bg-white'} rounded-2xl p-4 space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                        <div>
+                            <span class="font-mono font-black ${m.isDispute ? 'text-red-600' : 'text-allegro-orange'}">${escapeHTML(m.id)}</span>
+                            <span class="font-bold text-gray-800 ml-1.5">${escapeHTML(m.sellerName)}</span>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Objet : ${escapeHTML(m.productTitle)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full font-extrabold text-[10px] ${m.status === 'Résolu' ? 'bg-green-100 text-green-700' : (m.isDispute ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-allegro-orange')}">
+                                ${escapeHTML(m.status)}
+                            </span>
+                            ${!m.isDispute && m.status !== 'Résolu' ? `
+                                <button type="button" data-action="escalate-dispute" data-thread-id="${escapeHTML(m.id)}" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-extrabold text-[10px] transition">
+                                    <i class="fa-solid fa-shield-halved mr-1"></i> Escalader en litige Allegro Protect
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="space-y-2 max-h-40 overflow-y-auto bg-gray-50 p-3 rounded-xl">
+                        ${m.thread.map(msg => `
+                            <div class="flex flex-col ${msg.sender === 'buyer' ? 'items-end' : 'items-start'}">
+                                <div class="max-w-[82%] px-3 py-2 rounded-xl ${msg.sender === 'buyer' ? 'bg-allegro-orange text-white' : 'bg-white border border-gray-200 text-gray-800'}">
+                                    <p class="text-[10px] font-extrabold opacity-80 mb-0.5">${escapeHTML(msg.name)} • ${escapeHTML(msg.time)}</p>
+                                    <p>${escapeHTML(msg.text)}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form class="thread-reply-form flex gap-2" data-thread-id="${escapeHTML(m.id)}" data-role="buyer">
+                        <input type="text" required placeholder="Écrire un message au vendeur..." class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                        <button type="submit" class="bg-allegro-orange hover:bg-allegro-orangeHover text-white font-extrabold px-4 py-2 rounded-xl text-xs transition">Envoyer</button>
+                    </form>
+                </div>
+            `).join('');
+        }
+
+        function renderAccountFavorites() {
+            const container = document.getElementById('acc-panel-favorites');
+            const favProducts = PRODUCTS.filter(p => state.favorites.includes(p.id));
+            if (favProducts.length === 0) {
+                container.innerHTML = '<p class="col-span-full text-xs text-gray-500 text-center py-8">Votre liste de favoris est vide.</p>';
+                return;
+            }
+            container.innerHTML = favProducts.map(p => `
+                <div class="flex gap-3 p-3 border border-gray-200 rounded-xl bg-gray-50 items-center">
+                    <img src="${escapeHTML(p.images[0])}" class="w-14 h-14 rounded-lg object-cover bg-white shrink-0" onerror="this.src='https://placehold.co/80x80/FF5A00/FFFFFF?text=Allegro'">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-gray-800 line-clamp-1">${escapeHTML(p.title)}</p>
+                        <p class="text-sm font-black text-allegro-orange mt-0.5">${formatPrice(p.pricePLN)}</p>
+                        <div class="flex gap-2 mt-1.5">
+                            <button type="button" data-action="add-to-cart" data-id="${p.id}" class="text-[11px] font-extrabold text-allegro-orange hover:underline">+ Panier</button>
+                            <button type="button" data-action="toggle-fav" data-id="${p.id}" class="text-[11px] text-gray-500 hover:text-red-500">Retirer</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateFavUI() {
+            const badge = document.getElementById('header-fav-badge');
+            badge.textContent = state.favorites.length;
+            badge.classList.toggle('hidden', state.favorites.length === 0);
+            document.getElementById('acc-fav-count').textContent = state.favorites.length;
+            document.getElementById('acc-msg-count').textContent = state.messages.length;
+            document.getElementById('adm-msg-count').textContent = state.messages.length;
+        }
+
+        // 7. FACTURA VAT / NIP IMPRIMABLE
+        function openInvoiceModal(orderId) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            const grossPLN = order.totalPLN;
+            const netPLN = grossPLN / 1.23;
+            const vatPLN = grossPLN - netPLN;
+
+            const buyerHTML = order.vatInfo
+                ? `
+                    <p class="font-black text-gray-900">${escapeHTML(order.vatInfo.company)}</p>
+                    <p class="font-mono font-bold text-allegro-orange">NIP / TVA : ${escapeHTML(order.vatInfo.nip)}</p>
+                    <p class="text-gray-600">${escapeHTML(order.vatInfo.address)}</p>
+                    <p class="text-gray-500">${escapeHTML(order.customerEmail)}</p>
+                `
+                : `
+                    <p class="font-black text-gray-900">Client Particulier (Reçu nominatif)</p>
+                    <p class="text-gray-600">${escapeHTML(order.customerEmail)}</p>
+                    <p class="text-gray-500">Livraison : ${escapeHTML(order.paczkomat)}</p>
+                `;
+
+            document.getElementById('invoice-printable-area').innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-gray-900 pb-4">
+                    <div>
+                        <span class="text-3xl font-black tracking-tighter text-allegro-orange">allegro</span>
+                        <p class="font-extrabold text-gray-900 mt-1">Faktura VAT Nr FV/${escapeHTML(order.id)}</p>
+                        <p class="text-gray-500">Date d'émission : ${escapeHTML(order.date)}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold uppercase text-[11px]">PAYÉE (${escapeHTML(order.payment)})</span>
+                        <p class="text-gray-500 mt-2">Suivi InPost : <strong class="font-mono text-gray-800">${escapeHTML(order.inpostTracking)}</strong></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
+                        <p class="text-[10px] font-extrabold uppercase text-gray-400">Vendeur (Sprzedawca)</p>
+                        <p class="font-black text-gray-900">Allegro.pl Sp. z o.o.</p>
+                        <p class="font-mono font-bold text-gray-700">NIP : PL5252674798</p>
+                        <p class="text-gray-600">ul. Wierzbięcice 1B, 61-569 Poznań, Pologne</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
+                        <p class="text-[10px] font-extrabold uppercase text-gray-400">Acheteur (Nabywca)</p>
+                        ${buyerHTML}
+                    </div>
+                </div>
+
+                <table class="w-full text-left border-collapse border border-gray-200">
+                    <thead class="bg-gray-100 text-gray-700 font-extrabold uppercase text-[11px]">
+                        <tr>
+                            <th class="p-2.5 border border-gray-200">Désignation</th>
+                            <th class="p-2.5 border border-gray-200 text-right">HT (Netto)</th>
+                            <th class="p-2.5 border border-gray-200 text-right">TVA / PTU (23%)</th>
+                            <th class="p-2.5 border border-gray-200 text-right">Total TTC (Brutto)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="p-2.5 border border-gray-200 font-bold text-gray-800">${escapeHTML(order.items.join(' • '))}</td>
+                            <td class="p-2.5 border border-gray-200 text-right font-mono">${formatPrice(netPLN)}</td>
+                            <td class="p-2.5 border border-gray-200 text-right font-mono">${formatPrice(vatPLN)}</td>
+                            <td class="p-2.5 border border-gray-200 text-right font-mono font-black">${formatPrice(grossPLN)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="flex justify-end">
+                    <div class="w-full sm:w-64 bg-gray-50 p-3.5 rounded-xl border border-gray-200 space-y-1.5">
+                        <div class="flex justify-between text-gray-600">
+                            <span>Total HT (Netto) :</span>
+                            <span class="font-bold">${formatPrice(netPLN)}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-600">
+                            <span>TVA / PTU 23% :</span>
+                            <span class="font-bold">${formatPrice(vatPLN)}</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-black text-gray-900 pt-1.5 border-t border-gray-200">
+                            <span>Total TTC (Brutto) :</span>
+                            <span class="text-allegro-orange">${formatPrice(grossPLN)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        // 8. CMS ADMIN & VENDEUR
+        function switchAdminTab(tab) {
+            ['products', 'orders', 'messages', 'settings'].forEach(t => {
+                document.getElementById(`adm-panel-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`adm-tab-${t}`);
+                btn.classList.toggle('border-allegro-orange', t === tab);
+                btn.classList.toggle('text-allegro-orange', t === tab);
+                btn.classList.toggle('font-extrabold', t === tab);
+                btn.classList.toggle('border-transparent', t !== tab);
+                btn.classList.toggle('text-gray-600', t !== tab);
+            });
+            if (tab === 'products') renderAdminProducts();
+            if (tab === 'orders') renderAdminOrders();
+            if (tab === 'messages') renderAdminMessages();
+        }
+
+        function renderAdminProducts() {
+            document.getElementById('adm-prod-count').textContent = PRODUCTS.length;
+            const tbody = document.getElementById('adm-products-tbody');
+            tbody.innerHTML = PRODUCTS.map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3">
+                        <div class="flex items-center gap-2.5">
+                            <img src="${escapeHTML(p.images[0])}" class="w-10 h-10 rounded-lg object-cover bg-gray-100 shrink-0" onerror="this.src='https://placehold.co/60x60/FF5A00/FFFFFF?text=A'">
+                            <span class="font-bold text-gray-800 line-clamp-1">${escapeHTML(p.title)}</span>
+                        </div>
+                    </td>
+                    <td class="p-3 text-gray-600">${escapeHTML(p.category)}</td>
+                    <td class="p-3 font-black text-gray-900">${formatPrice(p.pricePLN)}</td>
+                    <td class="p-3 font-bold ${p.stock < 10 ? 'text-red-600' : 'text-emerald-700'}">${p.stock}</td>
+                    <td class="p-3 text-right whitespace-nowrap">
+                        <button type="button" data-action="edit-admin-product" data-id="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-orange-50 text-gray-800 hover:text-allegro-orange font-bold mr-1 transition">
+                            Éditer
+                        </button>
+                        <button type="button" data-action="delete-admin-product" data-id="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAdminOrders() {
+            document.getElementById('adm-order-count').textContent = state.orders.length;
+            const container = document.getElementById('adm-panel-orders');
+            container.innerHTML = state.orders.map(o => `
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono font-black text-sm text-allegro-orange">${escapeHTML(o.id)}</span>
+                            <span class="text-gray-400">• ${escapeHTML(o.date)}</span>
+                            <span class="font-bold text-gray-700">(${escapeHTML(o.customerEmail)})</span>
+                        </div>
+                        <p class="text-gray-800 font-bold">${escapeHTML(o.items.join(', '))}</p>
+                        <div class="flex flex-wrap items-center gap-2 text-gray-500 pt-1">
+                            <span>Livraison : <strong>${escapeHTML(o.paczkomat)}</strong></span>
+                            <span>• Suivi InPost :</span>
+                            <input type="text" data-action="update-tracking" data-order-id="${escapeHTML(o.id)}" value="${escapeHTML(o.inpostTracking)}" class="border border-gray-300 rounded-lg px-2 py-1 font-mono font-bold text-gray-800 w-36">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <span class="font-black text-sm text-gray-900 mr-1">${formatPrice(o.totalPLN)}</span>
+                        <button type="button" data-action="open-invoice" data-order-id="${escapeHTML(o.id)}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-extrabold rounded-xl transition">
+                            Factura VAT
+                        </button>
+                        <select data-action="change-order-status" data-order-id="${escapeHTML(o.id)}" class="border border-gray-300 rounded-xl px-3 py-2 font-bold bg-gray-50">
+                            <option value="Payé" ${o.status === 'Payé' ? 'selected' : ''}>Payé</option>
+                            <option value="En préparation" ${o.status === 'En préparation' ? 'selected' : ''}>En préparation</option>
+                            <option value="Expédié via Paczkomat" ${o.status === 'Expédié via Paczkomat' ? 'selected' : ''}>Expédié via Paczkomat</option>
+                            <option value="Livré" ${o.status === 'Livré' ? 'selected' : ''}>Livré</option>
+                            <option value="Litige" ${o.status === 'Litige' ? 'selected' : ''}>Litige</option>
+                        </select>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAdminMessages() {
+            document.getElementById('adm-msg-count').textContent = state.messages.length;
+            const container = document.getElementById('adm-panel-messages');
+            container.innerHTML = state.messages.map(m => `
+                <div class="bg-white border ${m.isDispute ? 'border-red-300' : 'border-gray-200'} rounded-2xl p-4 space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                        <div>
+                            <span class="font-mono font-black text-allegro-orange">${escapeHTML(m.id)}</span>
+                            <span class="font-extrabold text-gray-900 ml-1.5">Client : ${escapeHTML(m.buyerName)} (${escapeHTML(m.buyerEmail)})</span>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Article : <strong>${escapeHTML(m.productTitle)}</strong></p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-full font-extrabold text-[11px] ${m.status === 'Résolu' ? 'bg-green-100 text-green-700' : (m.isDispute ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800')}">
+                                ${escapeHTML(m.status)}
+                            </span>
+                            ${m.status !== 'Résolu' ? `
+                                <button type="button" data-action="resolve-thread" data-thread-id="${escapeHTML(m.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition">
+                                    Marquer Résolu
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="space-y-2 max-h-40 overflow-y-auto bg-gray-50 p-3 rounded-xl">
+                        ${m.thread.map(msg => `
+                            <div class="flex flex-col ${msg.sender === 'seller' ? 'items-end' : 'items-start'}">
+                                <div class="max-w-[82%] px-3 py-2 rounded-xl ${msg.sender === 'seller' ? 'bg-gray-900 text-white' : 'bg-white border border-gray-200 text-gray-800'}">
+                                    <p class="text-[10px] font-extrabold opacity-75 mb-0.5">${escapeHTML(msg.name)} • ${escapeHTML(msg.time)}</p>
+                                    <p>${escapeHTML(msg.text)}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form class="thread-reply-form flex gap-2" data-thread-id="${escapeHTML(m.id)}" data-role="seller">
+                        <input type="text" required placeholder="Répondre au client en tant que Vendeur / Support..." class="flex-1 border border-gray-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-allegro-orange">
+                        <button type="submit" class="bg-gray-900 hover:bg-black text-white font-extrabold px-4 py-2 rounded-xl text-xs transition">Répondre</button>
+                    </form>
+                </div>
+            `).join('');
+        }
+
+        // 9. MENTIONS LÉGALES & BANDEAU RODO
+        function openLegalModal(tab = 'cgv') {
+            ['cgv', 'rodo', 'retractation'].forEach(t => {
+                const btn = document.getElementById(`leg-tab-${t}`);
+                btn.classList.toggle('border-allegro-orange', t === tab);
+                btn.classList.toggle('text-allegro-orange', t === tab);
+                btn.classList.toggle('border-transparent', t !== tab);
+                btn.classList.toggle('text-gray-600', t !== tab);
+            });
+            const texts = {
+                cgv: `
+                    <h4 class="font-black text-sm text-gray-900">1. Conditions Générales d'Utilisation (Regulamin Allegro.pl)</h4>
+                    <p>La marketplace Allegro met en relation des acheteurs et des vendeurs professionnels vérifiés au sein de l'Union Européenne. Chaque transaction bénéficie automatiquement du programme de garantie <strong>Allegro Protect</strong> jusqu'à 20 000 PLN.</p>
+                    <p>Les factures TVA européennes (Faktura VAT / NIP) sont générées conformément à la législation fiscale en vigueur.</p>
+                `,
+                rodo: `
+                    <h4 class="font-black text-sm text-gray-900">2. Protection des Données Personnelles (RODO / RGPD UE 2016/679)</h4>
+                    <p>Le responsable du traitement est <strong>Allegro.pl Sp. z o.o.</strong> (ul. Wierzbięcice 1B, 61-569 Poznań). Vos données (email, téléphone, point Paczkomat® et numéro NIP) sont traitées exclusivement pour l'exécution des commandes, l'acheminement InPost et la facturation légale.</p>
+                `,
+                retractation: `
+                    <h4 class="font-black text-sm text-gray-900">3. Droit Légal de Rétractation de 14 Jours (Zwrot towaru)</h4>
+                    <p>Conformément à la directive européenne sur les droits des consommateurs, vous disposez d'un délai légal de <strong>14 jours calendaires</strong> (étendu à 30 jours pour les offres <em>Allegro Smart!</em>) pour retourner tout article sans justification.</p>
+                `
+            };
+            document.getElementById('legal-modal-body').innerHTML = texts[tab] || texts.cgv;
+            document.getElementById('legal-modal').classList.remove('hidden');
+        }
+
+        // 10. DÉLÉGATION D'ÉVÉNEMENTS GLOBALE (ZÉRO ERREUR D'ÉCHAPPEMENT)
+        document.addEventListener('click', (e) => {
+            const actionEl = e.target.closest('[data-action]');
+            if (!actionEl) return;
+
+            const action = actionEl.dataset.action;
+
+            // Stopper la propagation si bouton dans une carte produit
+            if (['add-to-cart', 'toggle-fav'].includes(action)) {
+                e.stopPropagation();
+            }
+
+            if (action === 'close-modal') {
+                document.getElementById(actionEl.dataset.target).classList.add('hidden');
+            }
+
+            if (action === 'reset-filters') {
+                e.preventDefault();
+                state.category = 'ALL';
+                state.searchQuery = '';
+                state.onlySmart = false;
+                state.minPrice = null;
+                state.maxPrice = null;
+                state.minRating = 0;
+                state.sortBy = 'relevance';
+                document.getElementById('search-input').value = '';
+                document.getElementById('search-category-select').value = 'ALL';
+                document.getElementById('sidebar-smart-checkbox').checked = false;
+                document.getElementById('sidebar-min-price').value = '';
+                document.getElementById('sidebar-max-price').value = '';
+                document.getElementById('catalog-sort-select').value = 'relevance';
+                document.querySelector('input[name="sidebar-rating"][value="0"]').checked = true;
+                updateCategoryPillsUI();
+                renderProducts();
+                showToast('Filtres réinitialisés', 'info');
+            }
+
+            if (action === 'select-category') {
+                state.category = actionEl.dataset.category;
+                document.getElementById('search-category-select').value = state.category;
+                updateCategoryPillsUI();
+                renderProducts();
+            }
+
+            if (action === 'toggle-quick-smart') {
+                state.onlySmart = !state.onlySmart;
+                document.getElementById('sidebar-smart-checkbox').checked = state.onlySmart;
+                updateCategoryPillsUI();
+                renderProducts();
+            }
+
+            if (action === 'open-product') {
+                openProductModal(Number(actionEl.dataset.id));
+            }
+
+            if (action === 'swap-product-img') {
+                document.getElementById('product-detail-main-img').src = actionEl.dataset.src;
+            }
+
+            if (action === 'add-to-cart') {
+                addToCart(Number(actionEl.dataset.id), 1);
+            }
+
+            if (action === 'detail-add-cart') {
+                const qty = Math.max(1, parseInt(document.getElementById('product-detail-qty').value) || 1);
+                addToCart(Number(actionEl.dataset.id), qty);
+                document.getElementById('product-modal').classList.add('hidden');
+            }
+
+            if (action === 'detail-buy-now') {
+                const qty = Math.max(1, parseInt(document.getElementById('product-detail-qty').value) || 1);
+                addToCart(Number(actionEl.dataset.id), qty);
+                document.getElementById('product-modal').classList.add('hidden');
+                setCartStep('checkout');
+                document.getElementById('cart-drawer').classList.remove('hidden');
+            }
+
+            if (action === 'toggle-fav') {
+                const id = Number(actionEl.dataset.id);
+                const idx = state.favorites.indexOf(id);
+                if (idx === -1) {
+                    state.favorites.push(id);
+                    showToast('Ajouté à vos favoris !', 'success');
+                } else {
+                    state.favorites.splice(idx, 1);
+                    showToast('Retiré des favoris', 'info');
+                }
+                updateFavUI();
+                renderProducts();
+                renderAccountFavorites();
+            }
+
+            if (action === 'simulate-purchase-unlock') {
+                const id = Number(actionEl.dataset.id);
+                const p = PRODUCTS.find(item => item.id === id);
+                if (p) {
+                    state.orders.unshift({
+                        id: `ALG-${Math.floor(100000 + Math.random() * 900000)}-PL`,
+                        date: 'Aujourd’hui',
+                        customerEmail: state.user.email,
+                        status: 'Livré',
+                        deliveryMethod: 'Paczkomat® InPost 24/7',
+                        paczkomat: 'WAW01M - Warszawa, ul. Marszałkowska 115',
+                        inpostTracking: '63200099112233',
+                        payment: 'BLIK',
+                        totalPLN: p.pricePLN,
+                        vatInfo: null,
+                        productIds: [p.id],
+                        items: [`${p.title} (x1)`]
+                    });
+                    openProductModal(id);
+                    showToast('Achat vérifié activé — Vous pouvez publier un avis !', 'success');
+                }
+            }
+
+            if (action === 'ask-seller') {
+                const id = Number(actionEl.dataset.id);
+                const p = PRODUCTS.find(item => item.id === id);
+                if (!p) return;
+                let existing = state.messages.find(m => m.productId === id && m.buyerEmail === state.user.email);
+                if (!existing) {
+                    existing = {
+                        id: `DYS-${Math.floor(1000 + Math.random() * 9000)}`,
+                        productId: p.id,
+                        productTitle: p.title,
+                        orderId: null,
+                        buyerEmail: state.user.email,
+                        buyerName: state.user.name,
+                        sellerName: p.seller,
+                        isDispute: false,
+                        status: 'Ouvert',
+                        thread: [
+                            { sender: 'seller', name: p.seller, text: `Bonjour ${state.user.name.split(' ')[0]} ! Comment pouvons-nous vous aider concernant "${p.title}" ?`, time: 'À l’instant' }
+                        ]
+                    };
+                    state.messages.unshift(existing);
+                    updateFavUI();
+                }
+                document.getElementById('product-modal').classList.add('hidden');
+                switchAccountTab('messages');
+                document.getElementById('account-modal').classList.remove('hidden');
+            }
+
+            if (action === 'open-cart') {
+                setCartStep('items');
+                updateCartUI();
+                document.getElementById('cart-drawer').classList.remove('hidden');
+            }
+
+            if (action === 'cart-step') {
+                setCartStep(actionEl.dataset.step);
+            }
+
+            if (action === 'cart-qty') {
+                const id = Number(actionEl.dataset.id);
+                const delta = Number(actionEl.dataset.delta);
+                const idx = state.cart.findIndex(i => i.productId === id);
+                if (idx !== -1) {
+                    state.cart[idx].quantity += delta;
+                    if (state.cart[idx].quantity <= 0) state.cart.splice(idx, 1);
+                    updateCartUI();
+                }
+            }
+
+            if (action === 'cart-remove') {
+                const id = Number(actionEl.dataset.id);
+                state.cart = state.cart.filter(i => i.productId !== id);
+                updateCartUI();
+            }
+
+            if (action === 'cart-primary') {
+                if (state.cart.length === 0) {
+                    showToast('Votre panier est vide', 'info');
+                    return;
+                }
+                if (state.cartStep === 'items') {
+                    setCartStep('checkout');
+                } else if (state.cartStep === 'checkout') {
+                    processCheckoutOrder();
+                }
+            }
+
+            if (action === 'copy-receipt') {
+                const ta = document.createElement('textarea');
+                ta.value = state.lastReceipt;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Reçu copié dans le presse-papiers !', 'success');
+            }
+
+            if (action === 'download-receipt') {
+                const blob = new Blob([state.lastReceipt], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Recu-Allegro.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            if (action === 'close-cart-and-open-orders') {
+                document.getElementById('cart-drawer').classList.add('hidden');
+                switchAccountTab('orders');
+                document.getElementById('account-modal').classList.remove('hidden');
+            }
+
+            if (action === 'open-account') {
+                const tab = actionEl.dataset.tab || 'orders';
+                switchAccountTab(tab);
+                document.getElementById('account-modal').classList.remove('hidden');
+            }
+
+            if (action === 'account-tab') {
+                switchAccountTab(actionEl.dataset.tab);
+            }
+
+            if (action === 'switch-demo-role') {
+                const profile = DEMO_PROFILES[actionEl.dataset.role];
+                if (profile) {
+                    applyActiveUser(profile);
+                    showToast(`Connecté en tant que ${profile.name} (${profile.badge})`, 'success');
+                }
+            }
+
+            if (action === 'open-invoice') {
+                openInvoiceModal(actionEl.dataset.orderId);
+            }
+
+            if (action === 'print-invoice') {
+                window.print();
+            }
+
+            if (action === 'open-order-dispute') {
+                const orderId = actionEl.dataset.orderId;
+                const order = state.orders.find(o => o.id === orderId);
+                if (!order) return;
+                let existing = state.messages.find(m => m.orderId === orderId);
+                if (!existing) {
+                    existing = {
+                        id: `LIT-${Math.floor(1000 + Math.random() * 9000)}`,
+                        productId: order.productIds && order.productIds[0] ? order.productIds[0] : null,
+                        productTitle: order.items[0] || `Commande ${orderId}`,
+                        orderId: order.id,
+                        buyerEmail: order.customerEmail,
+                        buyerName: state.user.name,
+                        sellerName: 'Vendeur & Médiation Allegro Protect',
+                        isDispute: true,
+                        status: 'Litige Allegro Protect',
+                        thread: [
+                            { sender: 'buyer', name: state.user.name, text: `Ouverture d'une discussion Allegro Protect pour la commande ${orderId}.`, time: 'Maintenant' }
+                        ]
+                    };
+                    state.messages.unshift(existing);
+                    updateFavUI();
+                }
+                switchAccountTab('messages');
+                showToast(`Discussion ouverte pour la commande ${orderId}`, 'info');
+            }
+
+            if (action === 'escalate-dispute') {
+                const thread = state.messages.find(m => m.id === actionEl.dataset.threadId);
+                if (thread) {
+                    thread.isDispute = true;
+                    thread.status = 'Litige Allegro Protect';
+                    thread.thread.push({
+                        sender: 'buyer',
+                        name: 'Système Allegro Protect',
+                        text: 'Discussion escaladée en Litige officiel Allegro Protect. Réponse vendeur exigée sous 24h.',
+                        time: 'Maintenant'
+                    });
+                    renderAccountMessages();
+                    renderAdminMessages();
+                    showToast('Litige Allegro Protect activé', 'info');
+                }
+            }
+
+            if (action === 'resolve-thread') {
+                const thread = state.messages.find(m => m.id === actionEl.dataset.threadId);
+                if (thread) {
+                    thread.status = 'Résolu';
+                    renderAdminMessages();
+                    renderAccountMessages();
+                    showToast(`Discussion ${thread.id} marquée comme résolue`, 'success');
+                }
+            }
+
+            if (action === 'open-admin') {
+                const tab = actionEl.dataset.tab || 'products';
+                switchAdminTab(tab);
+                document.getElementById('admin-modal').classList.remove('hidden');
+            }
+
+            if (action === 'admin-tab') {
+                switchAdminTab(actionEl.dataset.tab);
+            }
+
+            if (action === 'reset-admin-form') {
+                document.getElementById('admin-product-form').reset();
+                document.getElementById('adm-prod-id').value = '';
+                document.getElementById('adm-form-heading').innerHTML = '<i class="fa-solid fa-plus-circle text-allegro-orange mr-1.5"></i> Ajouter une nouvelle offre';
+            }
+
+            if (action === 'edit-admin-product') {
+                const p = PRODUCTS.find(item => item.id === Number(actionEl.dataset.id));
+                if (!p) return;
+                document.getElementById('adm-prod-id').value = p.id;
+                document.getElementById('adm-prod-title').value = p.title;
+                document.getElementById('adm-prod-cat').value = p.category;
+                document.getElementById('adm-prod-stock').value = p.stock;
+                document.getElementById('adm-prod-price').value = p.pricePLN;
+                document.getElementById('adm-prod-old-price').value = p.oldPricePLN || '';
+                document.getElementById('adm-prod-seller').value = p.seller;
+                document.getElementById('adm-prod-img').value = p.images[0] || '';
+                document.getElementById('adm-prod-smart').checked = p.smart;
+                document.getElementById('adm-prod-flash').checked = p.flashDeal;
+                document.getElementById('adm-form-heading').innerHTML = `<i class="fa-solid fa-pen text-allegro-orange mr-1.5"></i> Modifier : ${escapeHTML(p.title)}`;
+            }
+
+            if (action === 'delete-admin-product') {
+                const id = Number(actionEl.dataset.id);
+                PRODUCTS = PRODUCTS.filter(p => p.id !== id);
+                renderAdminProducts();
+                renderProducts();
+                renderFlashDeals();
+                showToast('Produit supprimé du catalogue', 'info');
+            }
+
+            if (action === 'save-rates') {
+                const eur = parseFloat(document.getElementById('cfg-rate-eur').value);
+                const usd = parseFloat(document.getElementById('cfg-rate-usd').value);
+                const limit = parseFloat(document.getElementById('cfg-smart-limit').value);
+                if (eur > 0) CURRENCIES.EUR.rate = eur;
+                if (usd > 0) CURRENCIES.USD.rate = usd;
+                if (limit > 0) state.smartThresholdPLN = limit;
+                renderAllPricesAndCatalog();
+                showToast('Taux de change et seuil Smart! mis à jour !', 'success');
+            }
+
+            if (action === 'connect-supabase') {
+                const url = document.getElementById('cfg-supa-url').value.trim();
+                const key = document.getElementById('cfg-supa-key').value.trim();
+                if (!url || !key) {
+                    showToast('Veuillez saisir l’URL et la clé Anon de votre projet Supabase.', 'error');
+                    return;
+                }
+                try {
+                    state.supabase = window.supabase.createClient(url, key);
+                    document.getElementById('db-status-label').textContent = 'Supabase Connecté (Live)';
+                    document.getElementById('db-status-pill').className = 'flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold transition';
+                    document.getElementById('adm-supa-badge').textContent = 'Connecté PostgreSQL';
+                    document.getElementById('adm-supa-badge').className = 'px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]';
+                    showToast('Client Supabase initialisé avec succès !', 'success');
+                } catch (err) {
+                    showToast('Erreur de connexion Supabase : ' + err.message, 'error');
+                }
+            }
+
+            if (action === 'copy-sql') {
+                const sql = document.getElementById('supabase-sql-snippet').textContent;
+                const ta = document.createElement('textarea');
+                ta.value = sql;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Script SQL PostgreSQL + RLS copié !', 'success');
+            }
+
+            if (action === 'open-legal') {
+                openLegalModal(actionEl.dataset.tab || 'cgv');
+            }
+
+            if (action === 'legal-tab') {
+                openLegalModal(actionEl.dataset.tab);
+            }
+
+            if (action === 'accept-rodo') {
+                try { localStorage.setItem('allegro_rodo_ok', actionEl.dataset.level); } catch (err) {}
+                document.getElementById('rodo-banner').classList.add('hidden');
+                showToast('Préférences de confidentialité RODO enregistrées', 'success');
+            }
+        });
+
+        // 11. ÉCOUTEURS DE FORMULAIRES ET CHAMPS DYNAMIQUES
+        document.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            if (e.target.id === 'search-form') {
+                state.searchQuery = document.getElementById('search-input').value;
+                state.category = document.getElementById('search-category-select').value;
+                updateCategoryPillsUI();
+                renderProducts();
+            }
+
+            if (e.target.id === 'verified-review-form') {
+                const productId = Number(e.target.dataset.productId);
+                const rating = parseInt(document.getElementById('review-rating-select').value) || 5;
+                const comment = document.getElementById('review-comment-input').value.trim();
+                if (!comment) return;
+
+                const parts = state.user.name.split(' ');
+                const shortName = parts.length > 1 ? `${parts[0]} ${parts[1][0]}.` : state.user.name;
+
+                state.reviews.unshift({
+                    id: Date.now(),
+                    productId,
+                    userEmail: state.user.email,
+                    authorName: shortName,
+                    rating,
+                    comment,
+                    date: 'Aujourd’hui',
+                    verified: true
+                });
+
+                const prod = PRODUCTS.find(p => p.id === productId);
+                if (prod) {
+                    const total = prod.rating * prod.reviews + rating;
+                    prod.reviews += 1;
+                    prod.rating = Math.round((total / prod.reviews) * 10) / 10;
+                }
+
+                renderProducts();
+                renderFlashDeals();
+                openProductModal(productId);
+                showToast('Votre avis vérifié a été publié !', 'success');
+            }
+
+            if (e.target.classList.contains('thread-reply-form')) {
+                const threadId = e.target.dataset.threadId;
+                const role = e.target.dataset.role;
+                const input = e.target.querySelector('input');
+                const text = input.value.trim();
+                if (!text) return;
+
+                const thread = state.messages.find(m => m.id === threadId);
+                if (thread) {
+                    thread.thread.push({
+                        sender: role,
+                        name: role === 'buyer' ? state.user.name : thread.sellerName,
+                        text,
+                        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                    });
+                    input.value = '';
+                    renderAccountMessages();
+                    renderAdminMessages();
+                    showToast('Message envoyé !', 'success');
+                }
+            }
+
+            if (e.target.id === 'custom-auth-form') {
+                const name = document.getElementById('auth-input-name').value.trim();
+                const email = document.getElementById('auth-input-email').value.trim();
+                const role = document.getElementById('auth-input-role').value;
+                const badges = { buyer: 'Acheteur Smart!', seller: 'Vendeur Pro', admin: 'Admin CMS' };
+                const initials = name.split(' ').map(s => s[0]).join('').substring(0, 2).toUpperCase() || 'AL';
+                applyActiveUser({ name, initials, email, role, badge: badges[role] });
+                switchAccountTab('orders');
+                showToast(`Bienvenue ${name} !`, 'success');
+            }
+
+            if (e.target.id === 'admin-product-form') {
+                const editId = document.getElementById('adm-prod-id').value;
+                const title = document.getElementById('adm-prod-title').value.trim();
+                const category = document.getElementById('adm-prod-cat').value;
+                const stock = parseInt(document.getElementById('adm-prod-stock').value) || 10;
+                const pricePLN = parseFloat(document.getElementById('adm-prod-price').value);
+                const oldPriceVal = parseFloat(document.getElementById('adm-prod-old-price').value);
+                const seller = document.getElementById('adm-prod-seller').value.trim() || 'TechStore PL';
+                const img = document.getElementById('adm-prod-img').value.trim() || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80';
+                const smart = document.getElementById('adm-prod-smart').checked;
+                const flashDeal = document.getElementById('adm-prod-flash').checked;
+
+                if (editId) {
+                    const idx = PRODUCTS.findIndex(p => p.id === Number(editId));
+                    if (idx !== -1) {
+                        PRODUCTS[idx] = {
+                            ...PRODUCTS[idx],
+                            title, category, stock, pricePLN,
+                            oldPricePLN: isNaN(oldPriceVal) ? null : oldPriceVal,
+                            seller, images: [img], smart, flashDeal
+                        };
+                    }
+                    showToast('Produit mis à jour !', 'success');
+                } else {
+                    PRODUCTS.unshift({
+                        id: Date.now(),
+                        title, category, stock, pricePLN,
+                        oldPricePLN: isNaN(oldPriceVal) ? null : oldPriceVal,
+                        rating: 5.0, reviews: 1,
+                        smart, flashDeal, soldPercent: 45,
+                        seller, images: [img],
+                        specs: ['Garantie constructeur 24 mois', 'Expédition 24h Paczkomat®']
+                    });
+                    showToast('Nouveau produit publié dans le catalogue !', 'success');
+                }
+
+                document.getElementById('admin-product-form').reset();
+                document.getElementById('adm-prod-id').value = '';
+                renderAdminProducts();
+                renderProducts();
+                renderFlashDeals();
+            }
+        });
+
+        // Changement dynamique de devise, recherche live, filtres, checkout
+        document.getElementById('currency-selector').addEventListener('change', (e) => {
+            state.currency = e.target.value;
+            renderAllPricesAndCatalog();
+            showToast(`Devise changée en ${state.currency}`, 'info');
+        });
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            renderProducts();
+        });
+
+        document.getElementById('search-category-select').addEventListener('change', (e) => {
+            state.category = e.target.value;
+            updateCategoryPillsUI();
+            renderProducts();
+        });
+
+        document.getElementById('sidebar-smart-checkbox').addEventListener('change', (e) => {
+            state.onlySmart = e.target.checked;
+            updateCategoryPillsUI();
+            renderProducts();
+        });
+
+        document.getElementById('sidebar-min-price').addEventListener('input', (e) => {
+            state.minPrice = e.target.value === '' ? null : parseFloat(e.target.value);
+            renderProducts();
+        });
+
+        document.getElementById('sidebar-max-price').addEventListener('input', (e) => {
+            state.maxPrice = e.target.value === '' ? null : parseFloat(e.target.value);
+            renderProducts();
+        });
+
+        document.querySelectorAll('input[name="sidebar-rating"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                state.minRating = parseFloat(e.target.value) || 0;
+                renderProducts();
+            });
+        });
+
+        document.getElementById('catalog-sort-select').addEventListener('change', (e) => {
+            state.sortBy = e.target.value;
+            renderProducts();
+        });
+
+        // Checkout : filtre Paczkomat®, toggle TVA, switch moyen paiement
+        document.getElementById('paczkomat-filter-input').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            const select = document.getElementById('checkout-paczkomat-select');
+            Array.from(select.options).forEach(opt => {
+                opt.hidden = !opt.value.toLowerCase().includes(q);
+            });
+            const first = Array.from(select.options).find(o => !o.hidden);
+            if (first) {
+                select.value = first.value;
+                updatePaczkomatPreview(first.value);
+            }
+        });
+
+        document.getElementById('checkout-paczkomat-select').addEventListener('change', (e) => {
+            updatePaczkomatPreview(e.target.value);
+        });
+
+        document.querySelectorAll('input[name="delivery-method"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                document.getElementById('paczkomat-picker-box').classList.toggle('hidden', !e.target.value.includes('Paczkomat'));
+            });
+        });
+
+        document.getElementById('checkout-vat-checkbox').addEventListener('change', (e) => {
+            document.getElementById('checkout-vat-box').classList.toggle('hidden', !e.target.checked);
+        });
+
+        document.querySelectorAll('input[name="payment-method"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const val = e.target.value;
+                document.getElementById('pay-box-blik').classList.toggle('hidden', val !== 'BLIK');
+                document.getElementById('pay-box-stripe').classList.toggle('hidden', !val.includes('Stripe'));
+                document.getElementById('pay-box-p24').classList.toggle('hidden', !val.includes('Przelewy24'));
+            });
+        });
+
+        // Upload photo mobile dans le CMS Admin
+        document.getElementById('adm-prod-file').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                document.getElementById('adm-prod-img').value = reader.result;
+                showToast('Photo chargée avec succès !', 'success');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Changement statut commande & suivi InPost dans Admin
+        document.addEventListener('change', (e) => {
+            const action = e.target.dataset.action;
+            if (action === 'change-order-status') {
+                const order = state.orders.find(o => o.id === e.target.dataset.orderId);
+                if (order) {
+                    order.status = e.target.value;
+                    renderAccountOrders();
+                    showToast(`Statut commande ${order.id} : ${order.status}`, 'success');
+                }
+            }
+            if (action === 'update-tracking') {
+                const order = state.orders.find(o => o.id === e.target.dataset.orderId);
+                if (order) {
+                    order.inpostTracking = e.target.value.trim();
+                    renderAccountOrders();
+                    showToast(`Numéro de suivi InPost mis à jour`, 'info');
+                }
+            }
+        });
+
+        // Helpers UI
+        function updateCategoryPillsUI() {
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const active = btn.dataset.category === state.category;
+                btn.classList.toggle('bg-allegro-orange', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('bg-gray-100', !active);
+                btn.classList.toggle('text-gray-700', !active);
+            });
+            const smartBtn = document.getElementById('quick-smart-btn');
+            smartBtn.classList.toggle('ring-2', state.onlySmart);
+            smartBtn.classList.toggle('ring-allegro-smart', state.onlySmart);
+        }
+
+        function updatePaczkomatPreview(val) {
+            const parts = val.split('-');
+            document.getElementById('paczkomat-card-title').textContent = `${parts[0].trim()} • Casiers disponibles`;
+            document.getElementById('paczkomat-card-addr').textContent = parts.slice(1).join('-').trim();
+        }
+
+        function applyActiveUser(profile) {
+            state.user = { ...profile };
+            document.getElementById('header-user-avatar').textContent = profile.initials;
+            document.getElementById('header-user-name').textContent = profile.name;
+            document.getElementById('header-user-role').innerHTML = `${escapeHTML(profile.badge)} <i class="fa-solid fa-chevron-down text-[10px] ml-1"></i>`;
+            document.getElementById('account-avatar').textContent = profile.initials;
+            document.getElementById('account-display-name').textContent = profile.name;
+            document.getElementById('account-display-email').textContent = profile.email;
+            document.getElementById('account-role-badge').textContent = profile.badge;
+            document.getElementById('checkout-email-input').value = profile.email;
+        }
+
+        function startTimers() {
+            let flashSec = 4 * 3600 + 59 * 60 + 59;
+            let blikSec = 120;
+            setInterval(() => {
+                flashSec = flashSec > 0 ? flashSec - 1 : 17999;
+                const h = String(Math.floor(flashSec / 3600)).padStart(2, '0');
+                const m = String(Math.floor((flashSec % 3600) / 60)).padStart(2, '0');
+                const s = String(flashSec % 60).padStart(2, '0');
+                const flashEl = document.getElementById('flash-countdown');
+                if (flashEl) flashEl.textContent = `${h}:${m}:${s}`;
+
+                blikSec = blikSec > 1 ? blikSec - 1 : 120;
+                const blikEl = document.getElementById('blik-timer-label');
+                if (blikEl) blikEl.textContent = `Valide ${blikSec}s`;
+            }, 1000);
+        }
+
+        // 12. INITIALISATION AU CHARGEMENT
+        window.onload = function () {
+            renderAllPricesAndCatalog();
+            startTimers();
+            try {
+                if (!localStorage.getItem('allegro_rodo_ok')) {
+                    document.getElementById('rodo-banner').classList.remove('hidden');
+                }
+            } catch (err) {
+                document.getElementById('rodo-banner').classList.remove('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
