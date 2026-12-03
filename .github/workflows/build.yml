@@ -16,3 +16,9 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wegiel-express-dist
+          path: src/dist/
+          if-no-files-found: error
+          retention-days: 3
