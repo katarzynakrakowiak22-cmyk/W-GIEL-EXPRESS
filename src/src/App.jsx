@@ -12,7 +12,7 @@ export default function App(){
  const [profile,setProfile]=useState(null),[shipmentEdit,setShipmentEdit]=useState({}),[adminSection,setAdminSection]=useState('dashboard'),[adminCustomers,setAdminCustomers]=useState([]),[adminSearch,setAdminSearch]=useState(''),[productEdit,setProductEdit]=useState({});
  const total=useMemo(()=>cart.reduce((s,x)=>s+(Number(x.product.promo_price_grosze||x.product.price_grosze)*x.quantity),0),[cart]);
  useEffect(()=>{if(!isSupabaseConfigured){setNotice('Brak konfiguracji Supabase.');return;}
-  supabase.auth.getSession().then(({data})=>setSession(data.session));
+  // Supabase emits INITIAL_SESSION through this listener; avoid racing getSession() against newer auth events.
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));
   supabase.from('wp_products').select('*').eq('is_active',true).order('is_featured',{ascending:false}).then(({data,error})=>{if(error)setNotice(msg(error));else setProducts(data||[])});
   supabase.from('site_settings').select('business_name,email,phone,company_bank_account,company_address,company_postcode,company_city').limit(1).maybeSingle().then(({data})=>setSettings(data));
