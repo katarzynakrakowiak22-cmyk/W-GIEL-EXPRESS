@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {supabase,isSupabaseConfigured} from './lib/supabase';
 import {addProductToCart,calculateCartTotal,setCartQuantity} from './lib/cart';
 import './styles.css';
@@ -7,14 +7,15 @@ const money=n=>new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).
 const msg=e=>e?.message||'Wystąpił nieoczekiwany błąd.';
 const blank={customer_name:'',email:'',phone:'',postcode:'',city:'',street:'',notes:'',terms_accepted:false};
 export default function App(){
- const [session,setSession]=useState(null),[products,setProducts]=useState([]),[settings,setSettings]=useState(null),[cart,setCart]=useState([]),[form,setForm]=useState(blank);
+ const [session,setSession]=useState(null),[authReady,setAuthReady]=useState(false),[products,setProducts]=useState([]),[settings,setSettings]=useState(null),[cart,setCart]=useState([]),[form,setForm]=useState(blank);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[authMode,setAuthMode]=useState('login'),[auth,setAuth]=useState({email:'',password:'',name:''});
  const [orders,setOrders]=useState([]),[admin,setAdmin]=useState(false),[view,setView]=useState(location.search.includes('admin=1')?'admin':'shop'),[reference,setReference]=useState({});
  const [profile,setProfile]=useState(null),[shipmentEdit,setShipmentEdit]=useState({}),[adminSection,setAdminSection]=useState('dashboard'),[adminCustomers,setAdminCustomers]=useState([]),[adminSearch,setAdminSearch]=useState(''),[productEdit,setProductEdit]=useState({});
+ const productLinkHandled=useRef(false);
  const total=useMemo(()=>calculateCartTotal(cart),[cart]);
  useEffect(()=>{if(!isSupabaseConfigured){setNotice('Brak konfiguracji Supabase.');return;}
   // Supabase emits INITIAL_SESSION through this listener; avoid racing getSession() against newer auth events.
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setAuthReady(true);});
   supabase.from('wp_products').select('*').eq('is_active',true).order('is_featured',{ascending:false}).then(({data,error})=>{if(error)setNotice(msg(error));else setProducts(data||[])});
   supabase.from('site_settings').select('business_name,email,phone,company_bank_account,company_address,company_postcode,company_city').limit(1).maybeSingle().then(({data})=>setSettings(data));
   return()=>subscription.unsubscribe();
@@ -25,6 +26,23 @@ export default function App(){
   supabase.rpc('is_wegiel_admin').then(async({data,error})=>{if(!active)return;if(error){setAdmin(false);setNotice('Nie udało się zweryfikować uprawnień administratora: '+msg(error));return;}setAdmin(data===true);if(data===true){const {data:customers,error:customerError}=await supabase.from('customer_profiles').select('user_id,full_name,phone,company_name,created_at').order('created_at',{ascending:false}).limit(200);if(!active)return;if(customerError){setNotice('Nie udało się pobrać listy klientów: '+msg(customerError));return;}setAdminCustomers(customers||[]);}else{setAdminCustomers([]);}}).catch(e=>{if(active){setAdmin(false);setAdminCustomers([]);setNotice('Nie udało się zweryfikować uprawnień administratora: '+msg(e));}});
   return()=>{active=false;};
  },[session?.user?.id]);
+ useEffect(()=>{
+  if(!authReady||!products.length||productLinkHandled.current)return;
+  const params=new URLSearchParams(location.search);
+  const productId=params.get('product');
+  if(!productId)return;
+  productLinkHandled.current=true;
+  const product=products.find(item=>String(item.id)===productId);
+  if(!product){setNotice('Wybrany produkt nie jest już dostępny. Wybierz go ponownie w sklepie.');setView('shop');return;}
+  const requested=Math.max(1,Math.floor(Number(params.get('quantity'))||1));
+  const stock=Math.max(0,Math.floor(Number(product.stock_tonnes)||0));
+  const added=addProductToCart([],product);
+  if(added.reason==='unavailable'){setNotice('Wybrany produkt jest obecnie niedostępny.');setView('shop');return;}
+  const quantity=setCartQuantity(added.cart,product.id,Math.min(requested,stock));
+  setCart(quantity.cart);
+  setView('cart');
+  setNotice(requested>stock?'Produkt dodany w maksymalnej dostępnej ilości.':'Produkt wybrany ze sklepu WordPress i dodany do koszyka.');
+ },[authReady,products]);
  async function loadOrders(isCurrent=()=>true){if(!session)return;try{const [{data:orderRows,error:orderError},{data:itemRows,error:itemError},{data:shipmentRows,error:shipmentError}]=await Promise.all([supabase.from('wp_orders').select('*').order('created_at',{ascending:false}),supabase.from('wp_order_items').select('*'),supabase.from('shipments').select('*')]);if(orderError||itemError||shipmentError)throw orderError||itemError||shipmentError;if(!isCurrent())return;const itemsByOrder={},shipmentsByOrder={};(itemRows||[]).forEach(item=>{(itemsByOrder[item.order_id]??=[]).push(item)});(shipmentRows||[]).forEach(shipment=>{(shipmentsByOrder[shipment.order_id]??=[]).push(shipment)});setOrders((orderRows||[]).map(order=>({...order,wp_order_items:itemsByOrder[order.id]||[],shipments:(shipmentsByOrder[order.id]||[]).sort((a,b)=>a.shipment_number-b.shipment_number)})));}catch(e){if(isCurrent())setNotice('Nie udało się pobrać zamówień: '+msg(e));}}
  async function authSubmit(e){e.preventDefault();setBusy(true);setNotice('');try{if(authMode==='register'){const {error}=await supabase.auth.signUp({email:auth.email,password:auth.password,options:{data:{full_name:auth.name}}});if(error)throw error;setNotice('Konto utworzone. Sprawdź pocztę, jeśli wymagana jest weryfikacja adresu.');}
  else{const {error}=await supabase.auth.signInWithPassword({email:auth.email,password:auth.password});if(error)throw error;setNotice('Zalogowano.');}}catch(e){setNotice(msg(e))}finally{setBusy(false)}}
